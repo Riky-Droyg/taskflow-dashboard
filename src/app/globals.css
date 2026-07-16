@@ -1,2 +1,5 @@
 @import "tailwindcss";
 
+:root {
+  --radius-card: 14px;
+}

@@ -1,0 +1,29 @@
+.SidebarItem {
+    padding: 14px 38px;
+    margin-bottom: 6px;
+    border-radius: var(--radius-card);
+
+}
+.SidebarItem:last-child {
+    margin-bottom: 0px;
+
+}
+
+.SidebarItem:hover {
+    background: linear-gradient(135deg,
+            rgba(99, 102, 241, 0.38) 0%,
+            rgba(139, 92, 246, 0.38) 100%);
+}
+
+.SidebarItemActive {
+    background: linear-gradient(135deg,
+            rgba(99, 102, 241, 0.78) 0%,
+            rgba(139, 92, 246, 0.78) 100%);
+}
+
+.SidebarItemActive:hover {
+    background: linear-gradient(135deg,
+            rgba(99, 102, 241, 0.78) 0%,
+            rgba(139, 92, 246, 0.78) 100%);
+}
+

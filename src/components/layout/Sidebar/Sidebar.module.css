@@ -1,0 +1,29 @@
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    background-color: #0F172A;
+    font-size: 15px;
+    font-weight: bold;
+    height: 100vh;
+    width: 16.67%;
+    min-width: 240px;
+    padding: 28px 16px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.logo {
+    padding-left: 6px;
+    margin-bottom: 40px;
+}
+
+.items {
+    display: flex;
+    flex-direction: column;
+}
+
+

@@ -1,0 +1,17 @@
+.accountImage {
+    border-radius: 100%;
+    margin-right: 12px;
+}
+.account {
+    display: flex;
+}
+.mail{
+    font-size: 11;
+    color: #94A3B8;
+}
+.userInfo {
+
+}
+.name {
+    margin-bottom: 7px;
+}
