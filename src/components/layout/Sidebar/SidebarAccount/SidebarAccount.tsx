@@ -2,14 +2,14 @@ import Image from "next/image"
 import testUser from "./assets/img/testUser.jpeg"
 import s from "./SidebarAccount.module.css"
 
-interface SidebarAccount {
+interface SidebarAccountProps {
     name: string,
     mail: string,
     url?: string,
 
 }
 
-function SidebarAccount({ name, mail, url }: SidebarAccount) {
+function SidebarAccount({ name, mail, url }: SidebarAccountProps) {
     return (
         <div className={s.account}>
             <Image

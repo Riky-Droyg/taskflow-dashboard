@@ -1,0 +1,6 @@
+.accountImage {
+    border-radius: 100%;
+}
+.account {
+    display: flex;
+}

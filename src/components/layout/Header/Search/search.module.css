@@ -1,0 +1,29 @@
+.search {
+    display: flex;
+    align-items: center;
+    border: solid 1px #E2E8F0;
+    border-radius: 10px;
+    padding: 13px 13px 9.5px 13px;
+    min-width: 319px;
+    font-size: 13px;
+}
+
+/* .search:focus-within {
+    border-color: #6366F1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, .12);
+} */
+
+.icon {
+    width: 18px;
+    height: 18px;
+    color: #64748B;
+    margin-right: 12px;
+}
+
+.input {
+    border: none;
+    outline: none;
+    background: transparent;
+    width: 100%;
+
+}

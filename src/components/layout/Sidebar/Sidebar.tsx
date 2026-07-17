@@ -2,8 +2,8 @@
 import { usePathname } from "next/navigation";
 import s from "./Sidebar.module.css"
 import SidebarItem from "./SidebarItem/SidebarItem"
-import { sidebarItems } from "./sidebar.config"
 import SidebarAccount from "./SidebarAccount/SidebarAccount";
+import { sidebarItems } from "@/app/main.config";
 
 
 const testDATA = {
@@ -38,8 +38,8 @@ function Sidebar() {
                 </div>
             </div>
 
-            <SidebarAccount name={testDATA.name} mail={testDATA.mail}/>
-            
+            <SidebarAccount name={testDATA.name} mail={testDATA.mail} />
+
         </aside>
     )
 }

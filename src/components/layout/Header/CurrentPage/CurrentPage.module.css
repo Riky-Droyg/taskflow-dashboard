@@ -1,0 +1,7 @@
+.currentPage {
+    display: flex;
+    font-size: 20px;
+    font-weight: bold;
+    color: black;
+    align-items: center;
+}

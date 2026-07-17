@@ -1,0 +1,40 @@
+.header {
+    color: black;
+    padding: 16px 30px 16px 28px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #E2E8F0;
+    border-left: 1px solid #E2E8F0;
+    background-color: white;
+    
+
+}
+
+
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 182px;
+
+}
+
+.userActions {
+    display: flex;
+    gap: 32px;
+}
+
+.notificationWrapper {
+    background-color: #EEF2FF;
+    border-radius: 100%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+}
+
+.notificationIcon {
+    color: #6366F1;
+}
