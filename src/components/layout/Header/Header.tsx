@@ -1,6 +1,4 @@
 "use client"
-import { sidebarItems } from "@/app/main.config";
-import { usePathname } from "next/navigation"
 import s from "./header.module.css"
 import HeaderAccount from "./HeaderAccount/HeaderAccount";
 import CurrentPage from "./CurrentPage/CurrentPage";

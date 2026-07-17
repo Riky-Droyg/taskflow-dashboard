@@ -7,7 +7,7 @@
     border-bottom: 1px solid #E2E8F0;
     border-left: 1px solid #E2E8F0;
     background-color: white;
-    
+
 
 }
 
@@ -37,4 +37,6 @@
 
 .notificationIcon {
     color: #6366F1;
+    width: 26px;
+    height: 26px;
 }

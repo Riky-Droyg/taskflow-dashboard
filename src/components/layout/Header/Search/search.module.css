@@ -4,7 +4,9 @@
     border: solid 1px #E2E8F0;
     border-radius: 10px;
     padding: 13px 13px 9.5px 13px;
-    min-width: 319px;
+    min-width: 100px;
+    width: 320px;
+    max-width: 420px;
     font-size: 13px;
 }
 
