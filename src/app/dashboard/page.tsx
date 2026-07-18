@@ -1,12 +1,12 @@
-import DasboardHeader from "@/components/layout/Dasboard/DasboardHeader/DasboardHeader";
+import DashboardHeader from "@/components/layout/Dashboard/DashboardHeader/DashboardHeader";
 import { testDataAccount } from "../main.config";
-import StatsGrid from "@/components/layout/Dasboard/StatsGrid/StatsGrid";
+import StatsGrid from "@/components/layout/Dashboard/StatsGrid/StatsGrid";
 
 
 export default function Dashboard() {
   return (
     <main>
-      <DasboardHeader name={
+      <DashboardHeader name={
         testDataAccount.name} />
       <StatsGrid />
     </main>

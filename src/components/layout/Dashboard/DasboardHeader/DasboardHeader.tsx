@@ -1,11 +1,11 @@
-import s from "./DasboardHeader.module.css"
+import s from "./DashboardHeader.module.css"
 
 
-interface DasboardHeader {
+interface DashboardHeader {
     name: string;
 }
 
-export default function DasboardHeader({ name }: DasboardHeader) {
+export default function DashboardHeader({ name }: DashboardHeader) {
     const greetingLine = `Welcome back, ${name}! 👋`;
     const text = "Here’s what’s happening with your work today."
     return (
