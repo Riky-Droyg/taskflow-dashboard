@@ -2,7 +2,7 @@ import s from "./StatCard.module.css"
 
 
 export interface DashboardStat {
-    key: number;
+    
     title: string;
     value: number;
     change: number;
@@ -11,7 +11,7 @@ export interface DashboardStat {
     color: string;
 }
 
-export default function StatCard({ key, title, value, change, period, trend, color }: DashboardStat) {
+export default function StatCard({ title, value, change, period, trend, color }: DashboardStat) {
 
     let changeUndPeriod: string;
     let stylechangeUndPeriod: { color: string };

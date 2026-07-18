@@ -6,7 +6,6 @@ import Notification from "./Notification/Notification";
 import Search from "./Search/Search";
 
 function Header() {
-
     return (
         <div className={s.header}>
 

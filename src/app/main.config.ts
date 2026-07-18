@@ -2,7 +2,7 @@
 export const sidebarItems = [
 	{
 		title: "Dashboard",
-		href: "/",
+		href: "/dashboard",
 	},
 	{
 		title: "Tasks",

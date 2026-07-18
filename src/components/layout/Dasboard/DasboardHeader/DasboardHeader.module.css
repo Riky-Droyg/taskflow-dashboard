@@ -1,12 +1,12 @@
 .wrapper {
     width: 100%;
-    height: 100%;
+    /* height: 100%; */
     padding: 33px 42px 33px 28px;
     display: flex;
     justify-content: space-between;
+    align-items: flex-start;
 }
 
-.greetingContent {}
 
 .greetingLine {
     font-size: 26px;
@@ -19,6 +19,8 @@
 }
 
 .button {
+    height: auto;
+    width: auto;
     font-size: 15px;
     font-weight: bold;
     color: white;
