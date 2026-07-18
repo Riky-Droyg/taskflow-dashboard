@@ -3,14 +3,10 @@ import { usePathname } from "next/navigation";
 import s from "./Sidebar.module.css"
 import SidebarItem from "./SidebarItem/SidebarItem"
 import SidebarAccount from "./SidebarAccount/SidebarAccount";
-import { sidebarItems } from "@/app/main.config";
+import { sidebarItems, testDataAccount,  } from "@/app/main.config";
 
 
-const testDATA = {
-    name: "Rubik_Vinyl",
-    mail: "Rubik_Vinyl@gmail.com",
-    url: "тут посилання на картинку",
-}
+
 
 
 function Sidebar() {
@@ -38,7 +34,7 @@ function Sidebar() {
                 </div>
             </div>
 
-            <SidebarAccount name={testDATA.name} mail={testDATA.mail} />
+            <SidebarAccount name={testDataAccount.name} mail={testDataAccount.mail} />
 
         </aside>
     )
