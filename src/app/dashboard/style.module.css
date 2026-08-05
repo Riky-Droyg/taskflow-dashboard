@@ -1,0 +1,6 @@
+.wrapper {
+    display: grid;
+    grid-template-columns: 55% 43%;
+    gap: 20px;
+    padding: 0 72px 0 28px;
+}

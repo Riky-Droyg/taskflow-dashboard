@@ -1,0 +1,15 @@
+.infoWrapper__paragraph:last-child {
+    margin-bottom: 20px;
+
+}
+
+.infoWrapper__paragraph {
+    margin-bottom: 20px;
+    color: var(--color-text--gray);
+
+}
+
+.infoWrapper__paragraph:last-child {
+    margin-bottom: 0px;
+
+}
