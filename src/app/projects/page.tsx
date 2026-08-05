@@ -1,17 +1,20 @@
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
+import { getProjectsPageData } from "@/lib/data/taskflow";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
-const projects = [
-  { id: 1, name: "TaskFlow Dashboard", description: "Productivity dashboard and task management experience.", progress: 72, tasks: "18 / 24", due: "May 24", initials: ["OB", "AK", "MS"], tone: s.purple },
-  { id: 2, name: "Marketing Website", description: "New landing pages and campaign content for product launch.", progress: 48, tasks: "9 / 18", due: "Jun 02", initials: ["IL", "ND"], tone: s.orange },
-  { id: 3, name: "Mobile Application", description: "Native mobile experience for managing tasks on the go.", progress: 86, tasks: "31 / 36", due: "May 18", initials: ["MS", "AK", "OB"], tone: s.green },
-  { id: 4, name: "Design System", description: "Shared components, tokens and interaction guidelines.", progress: 64, tasks: "14 / 22", due: "Jun 12", initials: ["IL", "OB"], tone: s.blue },
-  { id: 5, name: "Analytics Platform", description: "Reporting tools and team performance insights.", progress: 28, tasks: "6 / 21", due: "Jul 01", initials: ["ND", "MS"], tone: s.rose },
-  { id: 6, name: "Customer Portal", description: "Self-service workspace for customers and partners.", progress: 12, tasks: "3 / 25", due: "Jul 16", initials: ["AK", "IL"], tone: s.cyan },
-];
+const projectToneClassNames = {
+  purple: s.purple,
+  orange: s.orange,
+  green: s.green,
+  blue: s.blue,
+  rose: s.rose,
+  cyan: s.cyan,
+};
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const { projects } = await getProjectsPageData();
+
   return (
     <main className={ui.page}>
       <PageHeader
@@ -34,7 +37,7 @@ export default function ProjectsPage() {
         {projects.map((project) => (
           <article className={`${ui.card} ${s.projectCard}`} key={project.id}>
             <div className={s.projectHeader}>
-              <div className={`${s.projectIcon} ${project.tone}`}>{project.name.charAt(0)}</div>
+              <div className={`${s.projectIcon} ${projectToneClassNames[project.tone]}`}>{project.name.charAt(0)}</div>
               <button className={s.moreButton} type="button" aria-label={`More options for ${project.name}`}>•••</button>
             </div>
 

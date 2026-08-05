@@ -1,11 +1,9 @@
 import Image from "next/image"
 import testUser from "./assets/img/testUser.jpeg"
 import s from "./HeaderAccount.module.css"
+import type { UserAccount } from "@/types/taskflow";
 
-interface HeaderAccountProps {
-    url?: string,
-
-}
+type HeaderAccountProps = Pick<UserAccount, "url">;
 
 function HeaderAccount({ url }: HeaderAccountProps) {
     return (

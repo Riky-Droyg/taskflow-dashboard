@@ -1,16 +1,11 @@
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
+import MetricsGrid from "@/components/layout/Workspace/MetricsGrid/MetricsGrid";
+import { getTasksPageData } from "@/lib/data/taskflow";
+import type { TaskStatus } from "@/types/taskflow";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
-const tasks = [
-  { id: 1, title: "Design landing page for marketing site", project: "Marketing Website", status: "Due Today", assignee: "AK", due: "Today" },
-  { id: 2, title: "Implement authentication flow", project: "TaskFlow Dashboard", status: "In Progress", assignee: "OB", due: "May 14" },
-  { id: 3, title: "Fix mobile responsive issues", project: "TaskFlow App", status: "Completed", assignee: "MS", due: "May 12" },
-  { id: 4, title: "Create UI kit for the project", project: "Design System", status: "To Do", assignee: "IL", due: "May 18" },
-  { id: 5, title: "Prepare analytics dashboard", project: "Admin Panel", status: "Blocked", assignee: "ND", due: "May 20" },
-];
-
-const statusClass: Record<string, string> = {
+const statusClass: Record<TaskStatus, string> = {
   "Due Today": ui.statusBlocked,
   "In Progress": ui.statusProgress,
   Completed: ui.statusCompleted,
@@ -18,7 +13,9 @@ const statusClass: Record<string, string> = {
   Blocked: ui.statusBlocked,
 };
 
-export default function TasksPage() {
+export default async function TasksPage() {
+  const { metrics, tasks } = await getTasksPageData();
+
   return (
     <main className={ui.page}>
       <PageHeader
@@ -27,22 +24,7 @@ export default function TasksPage() {
         actionLabel="Create Task"
       />
 
-      <section className={ui.metricsGrid} aria-label="Task statistics">
-        {[
-          ["24", "All Tasks", "24", ui.metricIconPrimary],
-          ["8", "In Progress", "8", ui.metricIconWarning],
-          ["12", "Completed", "12", ui.metricIconSuccess],
-          ["4", "Overdue", "4", ui.metricIconDanger],
-        ].map(([value, label, icon, iconClass]) => (
-          <article className={ui.metricCard} key={label}>
-            <span className={`${ui.metricIcon} ${iconClass}`}>{icon}</span>
-            <div>
-              <p className={ui.metricValue}>{value}</p>
-              <p className={ui.metricLabel}>{label}</p>
-            </div>
-          </article>
-        ))}
-      </section>
+      <MetricsGrid metrics={metrics} label="Task statistics" />
 
       <section className={`${ui.card} ${s.taskPanel}`}>
         <div className={ui.toolbar}>

@@ -10,9 +10,13 @@ import {
 } from "recharts";
 
 import s from "./TaskOverview.module.css";
-import { taskOverviewData } from "@/app/main.config";
+import type { TaskOverviewPoint } from "@/types/taskflow";
 
-export default function TaskOverview() {
+interface TaskOverviewProps {
+  data: TaskOverviewPoint[];
+}
+
+export default function TaskOverview({ data }: TaskOverviewProps) {
   return (
     <section className={s.wrapper}>
       <div className={s.header}>
@@ -24,7 +28,7 @@ export default function TaskOverview() {
       <div className={s.chart}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
-            data={taskOverviewData}
+            data={data}
             margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
           >
             <CartesianGrid vertical={false} stroke="#E2E8F0" />

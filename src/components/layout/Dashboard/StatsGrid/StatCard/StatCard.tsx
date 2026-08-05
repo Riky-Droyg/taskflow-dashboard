@@ -1,16 +1,9 @@
 import s from "./StatCard.module.css"
+import type { DashboardStat } from "@/types/taskflow";
 
+type StatCardProps = Omit<DashboardStat, "id">;
 
-export interface DashboardStat {
-    title: string;
-    value: number;
-    change: number;
-    period: string;
-    trend: "up" | "down";
-    color: string;
-}
-
-function StatIcon({ title }: Pick<DashboardStat, "title">) {
+function StatIcon({ title }: Pick<StatCardProps, "title">) {
     if (title === "Completed") {
         return (
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -42,7 +35,7 @@ function StatIcon({ title }: Pick<DashboardStat, "title">) {
     );
 }
 
-export default function StatCard({ title, value, change, period, trend, color }: DashboardStat) {
+export default function StatCard({ title, value, change, period, trend, color }: StatCardProps) {
 
     let changeUndPeriod: string;
     let stylechangeUndPeriod: { color: string };

@@ -1,13 +1,9 @@
 import Image from "next/image"
 import testUser from "./assets/img/testUser.jpeg"
 import s from "./SidebarAccount.module.css"
+import type { UserAccount } from "@/types/taskflow";
 
-interface SidebarAccountProps {
-    name: string,
-    mail: string,
-    url?: string,
-
-}
+type SidebarAccountProps = UserAccount;
 
 function SidebarAccount({ name, mail, url }: SidebarAccountProps) {
     return (

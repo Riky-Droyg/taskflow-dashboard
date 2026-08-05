@@ -1,20 +1,16 @@
 "use client"
 import { PieChart, Pie, Label, ResponsiveContainer } from 'recharts';
 import s from "./TasksByStatus.module.css";
-import { statusData } from '@/app/main.config';
 import TasksByStatusText from './TasksByStatusText/TasksByStatusText';
 import CenterLabel from './CenterLabel/CenterLabel';
+import type { TaskStatusDatum } from '@/types/taskflow';
 
-const total = statusData.reduce(
-    (sum, item) => sum + item.value,
-    0
-);
+interface TasksByStatusProps {
+    data: TaskStatusDatum[];
+}
 
-
-
-
-
-export default function PieChartInFlexbox() {
+export default function TasksByStatus({ data }: TasksByStatusProps) {
+    const total = data.reduce((sum, item) => sum + item.value, 0);
     return (
         <section className={s.wrapper}>
             <h2 className={s.title}>Tasks by Status</h2>
@@ -22,7 +18,7 @@ export default function PieChartInFlexbox() {
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <Pie
-                            data={statusData}
+                            data={data}
                             dataKey="value"
                             nameKey="name"
                             innerRadius="65%"
@@ -36,7 +32,7 @@ export default function PieChartInFlexbox() {
                 <div className={s.infoWrapper}>
 
 
-                    {statusData.map((stat) => {
+                    {data.map((stat) => {
                         const percent = Math.round((stat.value / total) * 100);
 
                         return (

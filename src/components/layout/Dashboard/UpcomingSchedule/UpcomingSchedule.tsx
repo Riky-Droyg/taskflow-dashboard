@@ -1,7 +1,11 @@
-import { upcomingSchedule } from "@/app/main.config";
 import s from "./UpcomingSchedule.module.css";
+import type { ScheduleEvent } from "@/types/taskflow";
 
-export default function UpcomingSchedule() {
+interface UpcomingScheduleProps {
+  events: ScheduleEvent[];
+}
+
+export default function UpcomingSchedule({ events }: UpcomingScheduleProps) {
   return (
     <section className={s.wrapper}>
       <header className={s.header}>
@@ -12,7 +16,7 @@ export default function UpcomingSchedule() {
       </header>
 
       <div className={s.scheduleList}>
-        {upcomingSchedule.map((event) => (
+        {events.map((event) => (
           <div className={s.scheduleItem} key={event.id}>
             <time className={s.time}>{event.time}</time>
             <p className={s.eventTitle}>{event.title}</p>

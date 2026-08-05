@@ -1,24 +1,18 @@
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
+import { getCalendarPageData } from "@/lib/data/taskflow";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
-const days = [
-  { day: 27, muted: true }, { day: 28, muted: true }, { day: 29, muted: true }, { day: 30, muted: true },
-  { day: 1 }, { day: 2 }, { day: 3 }, { day: 4 }, { day: 5 }, { day: 6, event: "Planning" },
-  { day: 7 }, { day: 8, event: "Review" }, { day: 9 }, { day: 10 }, { day: 11 }, { day: 12, today: true, event: "Standup" },
-  { day: 13 }, { day: 14, event: "Workshop" }, { day: 15 }, { day: 16 }, { day: 17 }, { day: 18 }, { day: 19, event: "Launch" },
-  { day: 20 }, { day: 21 }, { day: 22 }, { day: 23 }, { day: 24 }, { day: 25 }, { day: 26 },
-  { day: 27 }, { day: 28, event: "Retro" }, { day: 29 }, { day: 30 }, { day: 31 },
-];
+const eventToneClassNames = {
+  primary: s.primaryEvent,
+  warning: s.warningEvent,
+  success: s.successEvent,
+  rose: s.roseEvent,
+};
 
-const events = [
-  { time: "10:00", title: "Team Standup", type: "Team", duration: "30 min", tone: s.primaryEvent },
-  { time: "11:00", title: "UI/UX Review", type: "Design", duration: "1 hr", tone: s.warningEvent },
-  { time: "14:00", title: "Project Meeting", type: "Planning", duration: "1 hr", tone: s.successEvent },
-  { time: "16:00", title: "Client Call", type: "Client", duration: "30 min", tone: s.roseEvent },
-];
+export default async function CalendarPage() {
+  const { days, agenda, view } = await getCalendarPageData();
 
-export default function CalendarPage() {
   return (
     <main className={ui.page}>
       <PageHeader
@@ -31,8 +25,8 @@ export default function CalendarPage() {
         <section className={`${ui.card} ${s.calendarCard}`}>
           <header className={s.calendarHeader}>
             <div>
-              <h2>May 2026</h2>
-              <p>12 scheduled events</p>
+              <h2>{view.monthLabel}</h2>
+              <p>{view.eventCount} scheduled events</p>
             </div>
             <div className={s.calendarActions}>
               <button type="button" aria-label="Previous month">‹</button>
@@ -59,16 +53,16 @@ export default function CalendarPage() {
           <div className={ui.sectionHeader}>
             <div>
               <h2 className={ui.sectionTitle}>Today</h2>
-              <p className={s.agendaDate}>Tuesday, May 12</p>
+              <p className={s.agendaDate}>{view.selectedDateLabel}</p>
             </div>
             <button className={ui.emptyButton} type="button">•••</button>
           </div>
 
           <div className={s.eventList}>
-            {events.map((event) => (
+            {agenda.map((event) => (
               <article className={s.eventItem} key={event.time}>
                 <time>{event.time}</time>
-                <div className={`${s.eventMarker} ${event.tone}`} />
+                <div className={`${s.eventMarker} ${eventToneClassNames[event.tone]}`} />
                 <div className={s.eventContent}>
                   <h3>{event.title}</h3>
                   <p>{event.type}</p>

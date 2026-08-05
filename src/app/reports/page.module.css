@@ -142,7 +142,7 @@
   width: 132px;
   height: 132px;
   border-radius: 50%;
-  background: conic-gradient(#e2e8f0 0 33%, #f59e0b 33% 66%, #22c55e 66% 91%, #6366f1 91% 100%);
+  background: #e2e8f0;
   place-items: center;
 }
 

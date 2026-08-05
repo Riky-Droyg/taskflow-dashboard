@@ -1,17 +1,12 @@
 import s from "./RecentTasksHistory.module.css"
+import type { RecentTask, TaskStatus } from "@/types/taskflow";
 
-
-
-interface RecentTasksHistoryProps {
-    title: string,
-    project: string,
-    status: string,
-}
+type RecentTasksHistoryProps = Pick<RecentTask, "title" | "project" | "status">;
 
 
 
 function RecentTasksHistory({ title, project, status }: RecentTasksHistoryProps) {
-    const statusClassNames: Record<string, string> = {
+    const statusClassNames: Partial<Record<TaskStatus, string>> = {
         "Due Today": s.dueToday,
         "In Progress": s.inProgress,
         Completed: s.completed,

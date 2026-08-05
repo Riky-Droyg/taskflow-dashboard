@@ -1,10 +1,12 @@
-import { recentTasks } from "@/app/main.config"
 import RecentTasksHistory from "./RecentTasksHistory/RecentTasksHistory"
 import s from "./RecentTasks.module.css"
+import type { RecentTask } from "@/types/taskflow"
 
+interface RecentTasksProps {
+    tasks: RecentTask[];
+}
 
-
-function RecentTasks() {
+function RecentTasks({ tasks }: RecentTasksProps) {
     return (
         <section className={s.wrapper}>
             <header className={s.header}>
@@ -12,7 +14,7 @@ function RecentTasks() {
                 <button className={s.viewAllButton} type="button">View all</button>
             </header>
             <div className={s.tasksList}>
-                {recentTasks.map((el) => {
+                {tasks.map((el) => {
                     return (
                         <RecentTasksHistory key={el.id} title={el.title} project={el.project} status={el.status} />
                     )

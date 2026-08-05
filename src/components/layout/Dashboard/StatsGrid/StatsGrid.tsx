@@ -1,18 +1,19 @@
-import { dashboardStats } from "@/app/main.config";
+import type { DashboardStat } from "@/types/taskflow";
 import StatCard from "./StatCard/StatCard";
 import s from "./StatsGrid.module.css"
 
 
 
 
-export default function StatsGrid() {
+interface StatsGridProps {
+    stats: DashboardStat[];
+}
 
-
-
+export default function StatsGrid({ stats }: StatsGridProps) {
     return (
         <section className={s.wrapper}>
             {
-                dashboardStats.map((stat) => (
+                stats.map((stat) => (
                     <StatCard
                         key={stat.id}
                         title={stat.title}
