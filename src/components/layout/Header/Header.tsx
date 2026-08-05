@@ -7,10 +7,7 @@ import Search from "./Search/Search";
 
 function Header() {
     return (
-        <div className={s.header}>
-
-
-      
+        <header className={s.header}>
             <CurrentPage />
             <div className={s.headerActions}>
                 <Search />
@@ -21,9 +18,8 @@ function Header() {
                     <HeaderAccount url="" />
                 </div>
             </div>
-        </div>
+        </header>
     )
 }
 
 export default Header
-

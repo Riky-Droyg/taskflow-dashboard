@@ -1,0 +1,136 @@
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.tabs {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: white;
+}
+
+.tabs button {
+  padding: 8px 13px;
+  border-radius: 7px;
+  color: var(--color-text--gray);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.tabs .activeTab {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.projectGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.projectCard {
+  padding: 20px;
+}
+
+.projectHeader,
+.projectFooter,
+.progressHeading,
+.projectMeta {
+  display: flex;
+  align-items: center;
+}
+
+.projectHeader,
+.projectFooter,
+.progressHeading {
+  justify-content: space-between;
+}
+
+.projectIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: white;
+  font-size: 18px;
+  font-weight: 800;
+  place-items: center;
+}
+
+.purple { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+.orange { background: linear-gradient(135deg, #f59e0b, #fb7185); }
+.green { background: linear-gradient(135deg, #22c55e, #14b8a6); }
+.blue { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+.rose { background: linear-gradient(135deg, #f43f5e, #a855f7); }
+.cyan { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
+
+.moreButton {
+  color: #94a3b8;
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.projectCard h2 {
+  margin-top: 17px;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.description {
+  min-height: 40px;
+  margin-top: 7px;
+  color: var(--color-text--gray);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.progressHeading {
+  margin: 20px 0 8px;
+  color: var(--color-text--gray);
+  font-size: 10px;
+}
+
+.progressHeading strong {
+  color: #475569;
+}
+
+.projectFooter {
+  margin-top: 20px;
+}
+
+.projectMeta {
+  gap: 12px;
+  color: var(--color-text--gray);
+  font-size: 10px;
+}
+
+@media (max-width: 1120px) {
+  .projectGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tabs {
+    overflow-x: auto;
+  }
+
+  .tabs button {
+    flex-shrink: 0;
+  }
+
+  .projectGrid {
+    grid-template-columns: 1fr;
+  }
+}

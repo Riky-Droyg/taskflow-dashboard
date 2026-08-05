@@ -3,9 +3,9 @@
     align-items: center;
     border: solid 1px #E2E8F0;
     border-radius: 10px;
-    padding: 13px 13px 9.5px 13px;
-    min-width: 100px;
-    width: 320px;
+    padding: 10px 12px;
+    min-width: 160px;
+    width: min(320px, 100%);
     max-width: 420px;
     font-size: 13px;
 }
@@ -28,4 +28,21 @@
     background: transparent;
     width: 100%;
 
+}
+
+@media (max-width: 767px) {
+    .search {
+        width: min(280px, 100%);
+    }
+}
+
+@media (max-width: 520px) {
+    .search {
+        min-width: 0;
+        max-width: none;
+    }
+
+    .input::placeholder {
+        color: transparent;
+    }
 }

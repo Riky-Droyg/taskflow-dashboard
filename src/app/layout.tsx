@@ -2,14 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Sidebar from "@/components/layout/Sidebar/Sidebar";
 import s from "./layout.module.css";
-import { Inter } from "next/font/google";
-import Dashboard from "@/components/layout/Header/Header";
-
-
-const inter = Inter({
-  subsets: ["latin"],
-});
-
+import Header from "@/components/layout/Header/Header";
 
 export const metadata: Metadata = {
   title: "TaskFlow Dashboard",
@@ -22,20 +15,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={inter.className}
-    >
-      <body className="min-h-full flex flex-col">
+    <html lang="en">
+      <body>
         <div className={s.layoutWrapper}>
           <Sidebar />
-
-          <div>
-            <Dashboard />
+          <div className={s.pageColumn}>
+            <Header />
             {children}
           </div>
-
-
         </div>
       </body>
     </html>

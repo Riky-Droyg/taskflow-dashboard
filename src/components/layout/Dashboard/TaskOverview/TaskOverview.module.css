@@ -3,29 +3,33 @@
   flex-direction: column;
   width: 100%;
   height: 250px;
-  box-sizing: border-box;
-  background-color: white;
-  border: 1px solid #e2e8f0;
+  padding: 18px 20px 14px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  padding: 18px 25px 18px 20px;
+  background: var(--color-surface);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 44px;
+  gap: 16px;
+  margin-bottom: 14px;
 }
 
-
+.title {
+  font-size: 20px;
+  font-weight: 700;
+}
 
 .periodButton {
-  padding: 10px 18px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background-color: white;
-  color: #64748b;
-  font-size: 14px;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: white;
+  color: var(--color-text--gray);
+  font-size: 12px;
 }
 
 .chart {
@@ -34,7 +38,18 @@
   width: 100%;
 }
 
-.title {
-  font-size: 20px;
-  font-weight: 700;
+@media (max-width: 420px) {
+  .wrapper {
+    height: 230px;
+    padding: 16px 12px 10px;
+  }
+
+  .title {
+    font-size: 18px;
+  }
+
+  .periodButton {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
 }

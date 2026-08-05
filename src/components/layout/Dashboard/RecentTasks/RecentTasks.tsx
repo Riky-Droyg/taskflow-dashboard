@@ -9,7 +9,7 @@ function RecentTasks() {
         <section className={s.wrapper}>
             <header className={s.header}>
                 <h2 className={s.title}>Recent Tasks</h2>
-                <button className={s.viewAllButton}>View all</button>
+                <button className={s.viewAllButton} type="button">View all</button>
             </header>
             <div className={s.tasksList}>
                 {recentTasks.map((el) => {

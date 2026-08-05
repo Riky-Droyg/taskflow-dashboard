@@ -23,12 +23,16 @@ export default function TaskOverview() {
 
       <div className={s.chart}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={taskOverviewData}>
-            <CartesianGrid vertical={false} />
+          <LineChart
+            data={taskOverviewData}
+            margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
+          >
+            <CartesianGrid vertical={false} stroke="#E2E8F0" />
 
             <XAxis
               dataKey="date"
               interval={0}
+              ticks={["May 6", "May 12"]}
               padding={{ left: 20, right: 20 }}
               axisLine={false}
               tickLine={false}
@@ -48,6 +52,7 @@ export default function TaskOverview() {
               strokeWidth={4}
               dot={false}
               activeDot={{ r: 7 }}
+              isAnimationActive={false}
             />
           </LineChart>
         </ResponsiveContainer>

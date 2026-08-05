@@ -1,0 +1,133 @@
+.taskPanel {
+  overflow: hidden;
+}
+
+.tableHeader,
+.taskRow {
+  display: grid;
+  grid-template-columns: minmax(230px, 1.6fr) minmax(140px, 1fr) 120px 80px 80px;
+  align-items: center;
+  gap: 18px;
+}
+
+.tableHeader {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background: #f8fafc;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.taskRow {
+  min-height: 66px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.taskRow:last-child {
+  border-bottom: 0;
+}
+
+.taskMain {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.taskMain h2,
+.project {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskMain h2 {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.checkbox {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin-right: 11px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 5px;
+}
+
+.project,
+.dueDate {
+  color: var(--color-text--gray);
+  font-size: 11px;
+}
+
+.assignee {
+  width: 32px;
+  height: 32px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 1100px) {
+  .tableHeader,
+  .taskRow {
+    grid-template-columns: minmax(210px, 1.5fr) minmax(120px, 1fr) 110px 64px 70px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .tableHeader {
+    display: none;
+  }
+
+  .taskList {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    background: #f8fafc;
+  }
+
+  .taskRow {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px 12px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 11px;
+    background: white;
+  }
+
+  .taskMain {
+    grid-column: 1 / -1;
+  }
+
+  .project {
+    grid-column: 1;
+  }
+
+  .assignee {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .dueDate {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .taskRow > div:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}

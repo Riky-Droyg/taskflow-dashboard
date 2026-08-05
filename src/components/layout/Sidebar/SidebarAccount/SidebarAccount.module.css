@@ -1,12 +1,13 @@
 .accountImage {
     border-radius: 100%;
     margin-right: 12px;
-
-
+    object-fit: cover;
 }
 
 .account {
     display: flex;
+    align-items: center;
+    min-width: 0;
 }
 
 .mail {
@@ -16,4 +17,12 @@
 
 .name {
     margin-bottom: 7px;
+    overflow: hidden;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.userInfo {
+    min-width: 0;
 }

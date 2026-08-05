@@ -1,15 +1,38 @@
-.infoWrapper__paragraph:last-child {
-    margin-bottom: 20px;
-
+.item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: 14px;
+  color: var(--color-text--gray);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
-.infoWrapper__paragraph {
-    margin-bottom: 20px;
-    color: var(--color-text--gray);
-
+.item:last-child {
+  margin-bottom: 0;
 }
 
-.infoWrapper__paragraph:last-child {
-    margin-bottom: 0px;
+.dot {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
 
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.value {
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+@media (max-width: 420px) {
+  .item {
+    margin-bottom: 12px;
+    font-size: 10px;
+  }
 }

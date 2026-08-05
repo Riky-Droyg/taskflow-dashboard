@@ -5,3 +5,9 @@
     color: black;
     align-items: center;
 }
+
+@media (max-width: 520px) {
+    .currentPage {
+        display: none;
+    }
+}

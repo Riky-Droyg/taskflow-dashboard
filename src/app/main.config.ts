@@ -30,8 +30,8 @@ export const sidebarItems = [
 ];
 
 export const testDataAccount = {
-	name: "Rubik_Vinyl",
-	mail: "Rubik_Vinyl@gmail.com",
+	name: "Oleksandr Blokha",
+	mail: "oleksandr@mail.com",
 	url: "тут посилання на картинку",
 };
 
@@ -99,18 +99,22 @@ export const statusData = [
   {
     name: "To Do",
     value: 8,
+    fill: "#E2E8F0",
   },
   {
     name: "In Progress",
     value: 8,
+    fill: "#F59E0B",
   },
   {
     name: "Completed",
     value: 6,
+    fill: "#22C55E",
   },
   {
     name: "Blocked",
     value: 2,
+    fill: "#6366F1",
   },
 ];
 
@@ -131,20 +135,21 @@ export const recentTasks = [
   },
   {
     id: 3,
-    title: "Fix responsive sidebar layout",
-    project: "Admin Panel",
+    title: "Fix mobile responsive issues",
+    project: "TaskFlow App",
     status: "Completed",
   },
   {
     id: 4,
-    title: "Create user profile settings page",
-    project: "CRM System",
-    status: "Blocked",
+    title: "Create UI kit for the project",
+    project: "Design System",
+    status: "To Do",
   },
-  {
-    id: 5,
-    title: "Optimize dashboard performance",
-    project: "Analytics Platform",
-    status: "In Review",
-  },
+];
+
+export const upcomingSchedule = [
+  { id: 1, time: "10:00", title: "Team Standup", duration: "30 min" },
+  { id: 2, time: "11:00", title: "UI/UX Review", duration: "1 hr" },
+  { id: 3, time: "14:00", title: "Project Meeting", duration: "1 hr" },
+  { id: 4, time: "16:00", title: "Client Call", duration: "30 min" },
 ];

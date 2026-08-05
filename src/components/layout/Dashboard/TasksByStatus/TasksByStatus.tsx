@@ -14,20 +14,6 @@ const total = statusData.reduce(
 
 
 
-// #region Sample data
-const data = [
-    { name: 'Group A', value: 400, fill: '#E2E8F0' },
-    { name: 'Group B', value: 300, fill: '#6366F1' },
-    { name: 'Group C', value: 300, fill: '#F59E0B' },
-    { name: 'Group D', value: 200, fill: '#22C55E' },
-];
-
-// #endregion
-const MyPie = () => (
-    <Pie data={data} dataKey="value" nameKey="name" outerRadius="80%" innerRadius="60%" isAnimationActive={false} />
-);
-
-
 export default function PieChartInFlexbox() {
     return (
         <section className={s.wrapper}>
@@ -36,14 +22,15 @@ export default function PieChartInFlexbox() {
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <Pie
-                            data={data}
+                            data={statusData}
                             dataKey="value"
                             nameKey="name"
                             innerRadius="65%"
                             outerRadius="100%"
-                        />
-                        <Label content={
-                            <CenterLabel total={total} />} />
+                            isAnimationActive={false}
+                        >
+                            <Label content={<CenterLabel total={total} />} />
+                        </Pie>
                     </PieChart>
                 </ResponsiveContainer>
                 <div className={s.infoWrapper}>
@@ -58,6 +45,7 @@ export default function PieChartInFlexbox() {
                                 name={stat.name}
                                 value={stat.value}
                                 interest={percent}
+                                color={stat.fill}
                             />
                         );
                     })}

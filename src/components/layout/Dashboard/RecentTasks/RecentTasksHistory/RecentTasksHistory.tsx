@@ -2,7 +2,7 @@ import s from "./RecentTasksHistory.module.css"
 
 
 
-interface RecentTasksHistory {
+interface RecentTasksHistoryProps {
     title: string,
     project: string,
     status: string,
@@ -10,17 +10,23 @@ interface RecentTasksHistory {
 
 
 
-function RecentTasksHistory({ title, project, status }: RecentTasksHistory) {
+function RecentTasksHistory({ title, project, status }: RecentTasksHistoryProps) {
+    const statusClassNames: Record<string, string> = {
+        "Due Today": s.dueToday,
+        "In Progress": s.inProgress,
+        Completed: s.completed,
+        "To Do": s.toDo,
+    };
 
 
     return (
         <div className={s.wrapper}>
             <div className={s.content}>
                 <h3 className={s.title}>{title}</h3>
-                <h3 className={s.project}>{project}</h3>
+                <p className={s.project}>{project}</p>
             </div>
 
-            <div className={s.status}>
+            <div className={`${s.status} ${statusClassNames[status] ?? s.toDo}`}>
                 {status}
             </div>
         </div>
