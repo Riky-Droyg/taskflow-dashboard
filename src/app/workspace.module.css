@@ -30,17 +30,44 @@
   background: var(--color-surface);
 }
 
+.metricCardInteractive {
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.metricCardInteractive:hover {
+  border-color: #a5b4fc;
+  box-shadow: 0 8px 22px rgba(99, 102, 241, 0.1);
+  transform: translateY(-1px);
+}
+
+.metricCardInteractive:focus-visible {
+  outline: 3px solid rgba(99, 102, 241, 0.2);
+  outline-offset: 2px;
+}
+
 .metricIcon {
   display: grid;
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  margin-right: 13px;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  margin-right: 15px;
   border-radius: 50%;
   color: #6366f1;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
   place-items: center;
+}
+
+.metricIcon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 .metricIconPrimary {
@@ -132,6 +159,7 @@
 .filterGroup {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -287,6 +315,20 @@
   }
 }
 
+@media (max-width: 560px) {
+  .metricIcon {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    margin-right: 10px;
+  }
+
+  .metricIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 @media (max-width: 420px) {
   .page {
     padding-inline: 12px;
@@ -303,11 +345,11 @@
   }
 
   .metricIcon {
-    flex-basis: 36px;
-    width: 36px;
-    height: 36px;
-    margin-right: 9px;
-    font-size: 15px;
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+    margin-right: 10px;
+    font-size: 19px;
   }
 
   .metricValue {

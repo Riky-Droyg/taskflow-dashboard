@@ -33,7 +33,7 @@ export default function TasksByStatus({ data }: TasksByStatusProps) {
 
 
                     {data.map((stat) => {
-                        const percent = Math.round((stat.value / total) * 100);
+                        const percent = total === 0 ? 0 : Math.round((stat.value / total) * 100);
 
                         return (
                             <TasksByStatusText

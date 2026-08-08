@@ -1,41 +1,22 @@
 import s from "./StatCard.module.css"
 import type { DashboardStat } from "@/types/taskflow";
+import TaskStatusIcon from "@/components/features/tasks/TaskStatusIcon/TaskStatusIcon";
 
-type StatCardProps = Omit<DashboardStat, "id">;
+type StatCardProps = Omit<DashboardStat, "id"> & { onClick?: () => void };
 
 function StatIcon({ title }: Pick<StatCardProps, "title">) {
-    if (title === "Completed") {
-        return (
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m7 12 3 3 7-7" />
-            </svg>
-        );
-    }
-
-    if (title === "Due Today") {
-        return (
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z" />
-            </svg>
-        );
-    }
-
-    if (title === "In Progress") {
-        return (
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 7v5l3 2M12 3a9 9 0 1 1-9 9" />
-            </svg>
-        );
-    }
-
-    return (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 7h10M7 12h10M7 17h7M5 4h14a1 1 0 0 1 1 1v14H4V5a1 1 0 0 1 1-1Z" />
-        </svg>
-    );
+    const type = title === "In Progress" ? "progress" : title === "Completed" ? "completed" : title === "Due Today" ? "deadline" : "all";
+    return <TaskStatusIcon type={type} />;
 }
 
-export default function StatCard({ title, value, change, period, trend, color }: StatCardProps) {
+export default function StatCard({ title, value, change, period, trend, color, onClick }: StatCardProps) {
+    const iconTone = title === "In Progress"
+        ? s.iconWarning
+        : title === "Completed"
+            ? s.iconSuccess
+            : title === "Due Today"
+                ? s.iconDanger
+                : s.iconPrimary;
 
     let changeUndPeriod: string;
     let stylechangeUndPeriod: { color: string };
@@ -54,8 +35,8 @@ export default function StatCard({ title, value, change, period, trend, color }:
 
 
     return (
-        <div className={s.wrapper}>
-            <div className={s.circle} style={{ backgroundColor: color }}>
+        <button className={s.wrapper} type="button" onClick={onClick}>
+            <div className={`${s.circle} ${iconTone}`} style={{ backgroundColor: color }}>
                 <StatIcon title={title} />
             </div>
             <div className={s.content}>
@@ -64,6 +45,6 @@ export default function StatCard({ title, value, change, period, trend, color }:
                 <div className={s.period} style={stylechangeUndPeriod}>{changeUndPeriod}</div>
             </div>
 
-        </div>
+        </button>
     );
 }

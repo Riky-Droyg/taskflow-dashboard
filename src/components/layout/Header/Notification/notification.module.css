@@ -14,3 +14,9 @@
   height: 22px;
   color: #6366f1;
 }
+
+.popover { position: absolute; z-index: 40; top: 44px; right: 0; width: 240px; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; background: white; box-shadow: 0 16px 40px rgba(15, 23, 42, .14); }
+.popover strong { font-size: 13px; }
+.popover p { margin: 8px 0 14px; color: #64748b; font-size: 11px; }
+.popover button { color: #4f46e5; font-size: 11px; font-weight: 700; }
+.container { position: relative; }

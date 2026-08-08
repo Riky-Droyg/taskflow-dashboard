@@ -1,30 +1,32 @@
 import s from "./RecentTasksHistory.module.css"
-import type { RecentTask, TaskStatus } from "@/types/taskflow";
+import type { RecentTask, TaskDisplayStatus } from "@/types/taskflow";
 
-type RecentTasksHistoryProps = Pick<RecentTask, "title" | "project" | "status">;
+type RecentTasksHistoryProps = Pick<RecentTask, "title" | "project" | "status"> & { onClick?: () => void };
 
 
 
-function RecentTasksHistory({ title, project, status }: RecentTasksHistoryProps) {
-    const statusClassNames: Partial<Record<TaskStatus, string>> = {
+function RecentTasksHistory({ title, project, status, onClick }: RecentTasksHistoryProps) {
+    const statusClassNames: Record<TaskDisplayStatus, string> = {
         "Due Today": s.dueToday,
+        Overdue: s.overdue,
         "In Progress": s.inProgress,
         Completed: s.completed,
         "To Do": s.toDo,
+        Blocked: s.blocked,
     };
 
 
     return (
-        <div className={s.wrapper}>
+        <button className={s.wrapper} type="button" onClick={onClick}>
             <div className={s.content}>
                 <h3 className={s.title}>{title}</h3>
                 <p className={s.project}>{project}</p>
             </div>
 
-            <div className={`${s.status} ${statusClassNames[status] ?? s.toDo}`}>
+            <div className={`${s.status} ${statusClassNames[status]}`}>
                 {status}
             </div>
-        </div>
+        </button>
     )
 }
 

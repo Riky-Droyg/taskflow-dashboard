@@ -135,9 +135,16 @@
   grid-column: 1 / -1;
 }
 
-.bio {
-  min-height: 88px !important;
-  resize: vertical;
+.readonlyInput {
+  cursor: default;
+  background: #f8fafc !important;
+  color: #64748b;
+}
+
+.formGrid label small {
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 500;
 }
 
 .formFooter {
@@ -157,6 +164,127 @@
   color: white;
   font-size: 11px;
   font-weight: 700;
+}
+
+.saveButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.statusMessage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  background: #f0fdf4;
+  padding: 11px 14px;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.statusMessage button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.integrationList {
+  display: grid;
+  gap: 0;
+}
+
+.integrationItem {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 22px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.integrationItem:last-child {
+  border-bottom: 0;
+}
+
+.integrationIcon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 15px;
+  font-weight: 800;
+  place-items: center;
+}
+
+.integrationItem h3,
+.planCard h3 {
+  color: #334155;
+  font-size: 13px;
+}
+
+.integrationItem p,
+.planCard p {
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.connectButton,
+.disconnectButton {
+  min-height: 35px;
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.connectButton {
+  background: #6366f1;
+  color: white;
+}
+
+.connectButton:disabled {
+  cursor: not-allowed;
+  background: #e2e8f0;
+  color: #94a3b8;
+  box-shadow: none;
+}
+
+.disconnectButton {
+  border: 1px solid var(--color-border);
+  background: white;
+  color: #64748b;
+}
+
+.planCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 22px;
+}
+
+.planCard > div > span {
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.planCard h3 {
+  margin-top: 6px;
+  font-size: 22px;
 }
 
 .preferenceList {
@@ -246,6 +374,21 @@
   .cardHeader,
   .profileRow,
   .preferenceList {
+    padding-inline: 16px;
+  }
+
+  .integrationItem {
+    grid-template-columns: 40px minmax(0, 1fr);
+    padding-inline: 16px;
+  }
+
+  .integrationItem button {
+    grid-column: 1 / -1;
+  }
+
+  .planCard {
+    align-items: stretch;
+    flex-direction: column;
     padding-inline: 16px;
   }
 }

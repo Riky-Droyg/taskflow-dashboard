@@ -1,11 +1,11 @@
 .taskPanel {
-  overflow: hidden;
+  overflow: visible;
 }
 
 .tableHeader,
 .taskRow {
   display: grid;
-  grid-template-columns: minmax(230px, 1.6fr) minmax(140px, 1fr) 120px 80px 80px;
+  grid-template-columns: minmax(210px, 1.6fr) minmax(110px, 1fr) 125px 110px 150px 105px;
   align-items: center;
   gap: 18px;
 }
@@ -25,7 +25,12 @@
   min-height: 66px;
   padding: 12px 20px;
   border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
 }
+
+.taskRow:hover { background: #f8faff; box-shadow: inset 3px 0 0 #818cf8; }
+.taskRow:focus-visible { outline: 3px solid rgba(99, 102, 241, .18); outline-offset: -3px; }
 
 .taskRow:last-child {
   border-bottom: 0;
@@ -49,13 +54,17 @@
   font-weight: 700;
 }
 
-.checkbox {
-  flex: 0 0 17px;
-  width: 17px;
-  height: 17px;
-  margin-right: 11px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 5px;
+.taskMain p {
+  margin-top: 4px;
+  overflow: hidden;
+  color: #94a3b8;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.taskMain > div {
+  min-width: 0;
 }
 
 .project,
@@ -64,10 +73,169 @@
   font-size: 11px;
 }
 
+.dueDate { line-height: 1.4; }
+
 .assignee {
   width: 32px;
   height: 32px;
 }
+
+.assigneeStack { display: flex; align-items: center; padding-left: 7px; }
+.assigneeStack .assignee { margin-left: -7px; }
+.assigneeStack { max-width: 112px; overflow: hidden; }
+
+.priority {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.priorityLow { color: #64748b; }
+.priorityMedium { color: #d97706; }
+.priorityHigh { color: #dc2626; }
+
+.statusDueToday {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.statusOverdue {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.statusControl {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.statusSelect {
+  width: calc(100% - 12px);
+  max-width: 113px;
+  margin-inline: 6px;
+  border-radius: 8px;
+}
+
+.statusSelect:focus-visible {
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.deadlineBadge {
+  color: #c2410c;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.deadlineOverdue {
+  color: #dc2626;
+}
+
+.overdueDate {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.rowActions {
+  display: flex;
+  gap: 5px;
+}
+
+.rowActions button {
+  padding: 5px 7px;
+  border-radius: 6px;
+  color: #4f46e5;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rowActions .deleteButton { color: #dc2626; }
+.rowActions button:hover { background: #f1f5f9; }
+
+.resultSummary {
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--color-border);
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.emptyState {
+  padding: 48px 20px;
+  color: #64748b;
+  text-align: center;
+}
+
+.emptyState strong { color: #334155; }
+.emptyState p { margin-top: 6px; font-size: 12px; }
+
+.modalBackdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.48);
+  place-items: center;
+}
+
+.modal {
+  width: min(100%, 620px);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modalHeader h2 { font-size: 20px; }
+.modalHeader p { margin-top: 5px; color: #64748b; font-size: 12px; }
+.modalHeader button { color: #64748b; font-size: 26px; line-height: 1; }
+
+.taskForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 22px 24px 24px;
+}
+
+.taskForm label {
+  display: grid;
+  gap: 7px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.taskForm input,
+.taskForm textarea,
+.taskForm select {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: white;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 500;
+  outline: none;
+}
+
+.taskForm textarea { resize: vertical; }
+.taskForm input:focus, .taskForm textarea:focus, .taskForm select:focus { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12); }
+.fullField { grid-column: 1 / -1; }
+.formError { color: #dc2626; font-size: 11px; }
+.formActions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+.saveButton { min-height: 38px; padding: 8px 16px; border-radius: 9px; background: #6366f1; color: white; font-size: 12px; font-weight: 700; }
 
 .visuallyHidden {
   position: absolute;
@@ -82,7 +250,7 @@
 @media (max-width: 1100px) {
   .tableHeader,
   .taskRow {
-    grid-template-columns: minmax(210px, 1.5fr) minmax(120px, 1fr) 110px 64px 70px;
+    grid-template-columns: minmax(170px, 1.5fr) minmax(90px, 1fr) 115px 90px 130px 80px;
     gap: 12px;
   }
 }
@@ -130,4 +298,19 @@
     grid-column: 1 / -1;
     grid-row: 3;
   }
+
+  .rowActions {
+    grid-column: 2 / 4;
+    grid-row: 3;
+    justify-content: flex-end;
+  }
+
+  .resultSummary { background: #f8fafc; }
+}
+
+@media (max-width: 520px) {
+  .taskForm { grid-template-columns: 1fr; padding: 18px; }
+  .taskForm label, .fullField { grid-column: 1; }
+  .modalBackdrop { padding: 10px; place-items: start center; }
+  .modalHeader { padding: 18px; }
 }

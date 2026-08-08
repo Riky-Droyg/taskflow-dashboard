@@ -7,9 +7,10 @@ import s from "./StatsGrid.module.css"
 
 interface StatsGridProps {
     stats: DashboardStat[];
+    onStatClick?: (title: string) => void;
 }
 
-export default function StatsGrid({ stats }: StatsGridProps) {
+export default function StatsGrid({ stats, onStatClick }: StatsGridProps) {
     return (
         <section className={s.wrapper}>
             {
@@ -22,6 +23,7 @@ export default function StatsGrid({ stats }: StatsGridProps) {
                         period={stat.period}
                         trend={stat.trend}
                         color={stat.color}
+                        onClick={() => onStatClick?.(stat.title)}
                     />
                 ))
             }

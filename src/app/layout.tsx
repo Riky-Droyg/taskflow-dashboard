@@ -3,6 +3,8 @@ import "./globals.css";
 import Sidebar from "@/components/layout/Sidebar/Sidebar";
 import s from "./layout.module.css";
 import Header from "@/components/layout/Header/Header";
+import TeamProvider from "@/components/providers/TeamProvider";
+import { teams } from "@/app/main.config";
 
 export const metadata: Metadata = {
   title: "TaskFlow Dashboard",
@@ -17,13 +19,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <div className={s.layoutWrapper}>
+        <TeamProvider teams={teams}><div className={s.layoutWrapper}>
           <Sidebar />
           <div className={s.pageColumn}>
             <Header />
             {children}
           </div>
-        </div>
+        </div></TeamProvider>
       </body>
     </html>
   );

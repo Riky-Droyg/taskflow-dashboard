@@ -11,18 +11,21 @@ import {
 
 import s from "./TaskOverview.module.css";
 import type { TaskOverviewPoint } from "@/types/taskflow";
+import { useState } from "react";
 
 interface TaskOverviewProps {
   data: TaskOverviewPoint[];
 }
 
 export default function TaskOverview({ data }: TaskOverviewProps) {
+  const periods = ["This Week", "This Month", "This Quarter"];
+  const [periodIndex, setPeriodIndex] = useState(0);
   return (
     <section className={s.wrapper}>
       <div className={s.header}>
         <h2 className={s.title}>Task Overview</h2>
 
-        <button className={s.periodButton}>This Week</button>
+        <button className={s.periodButton} type="button" onClick={() => setPeriodIndex((current) => (current + 1) % periods.length)}>{periods[periodIndex]}</button>
       </div>
 
       <div className={s.chart}>

@@ -49,7 +49,7 @@ function Sidebar() {
                 <div className={s.upgradeCard}>
                     <h2>Upgrade to Pro</h2>
                     <p>Unlock all features and boost your productivity.</p>
-                    <button type="button">Upgrade Now</button>
+                    <button type="button" onClick={() => window.alert("The Pro plan will become available after billing is connected.")}>Upgrade Now</button>
                 </div>
 
                 <SidebarAccount name={testDataAccount.name} mail={testDataAccount.mail} />

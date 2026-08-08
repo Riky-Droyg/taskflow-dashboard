@@ -1,13 +1,5 @@
 import {
-  calendarAgenda,
-  calendarDays,
-  calendarView,
-  dashboardStats,
   projects,
-  recentTasks,
-  reportDateRange,
-  reportInsights,
-  reportMetrics,
   settingsPreferences,
   settingsProfile,
   settingsSections,
@@ -19,7 +11,6 @@ import {
   teamMetrics,
   testDataAccount,
   upcomingSchedule,
-  weeklyReportData,
 } from "@/app/main.config";
 
 // These functions form the data boundary for route-level Server Components.
@@ -27,38 +18,28 @@ import {
 export async function getDashboardPageData() {
   return {
     account: testDataAccount,
-    stats: dashboardStats,
     overview: taskOverviewData,
     statuses: statusData,
-    recentTasks,
     schedule: upcomingSchedule,
+    tasks,
+    projects,
   };
 }
 
 export async function getTasksPageData() {
-  return { metrics: taskMetrics, tasks };
+  return { metrics: taskMetrics, tasks, projects };
 }
 
 export async function getProjectsPageData() {
-  return { projects };
+  return { projects, members: teamMembers, tasks };
 }
 
 export async function getCalendarPageData() {
-  return { days: calendarDays, agenda: calendarAgenda, view: calendarView };
+  return { tasks, projects };
 }
 
 export async function getTeamPageData() {
   return { metrics: teamMetrics, members: teamMembers };
-}
-
-export async function getReportsPageData() {
-  return {
-    metrics: reportMetrics,
-    weeklyData: weeklyReportData,
-    insights: reportInsights,
-    statuses: statusData,
-    dateRange: reportDateRange,
-  };
 }
 
 export async function getSettingsPageData() {

@@ -4,12 +4,14 @@ interface PageHeaderProps {
   title: string;
   description: string;
   actionLabel?: string;
+  onAction?: () => void;
 }
 
 export default function PageHeader({
   title,
   description,
   actionLabel,
+  onAction,
 }: PageHeaderProps) {
   return (
     <header className={s.wrapper}>
@@ -19,7 +21,7 @@ export default function PageHeader({
       </div>
 
       {actionLabel ? (
-        <button className={s.action} type="button">
+        <button className={s.action} type="button" onClick={onAction}>
           <span aria-hidden="true">+</span>
           {actionLabel}
         </button>

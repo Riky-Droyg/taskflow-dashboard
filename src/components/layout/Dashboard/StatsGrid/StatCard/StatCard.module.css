@@ -7,7 +7,12 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
+  text-align: left;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
+
+.wrapper:hover { border-color: #a5b4fc; box-shadow: 0 8px 22px rgba(99, 102, 241, .1); transform: translateY(-1px); }
+.wrapper:focus-visible { outline: 3px solid rgba(99, 102, 241, .2); outline-offset: 2px; }
 
 .circle {
   display: grid;
@@ -23,11 +28,23 @@
   width: 22px;
   height: 22px;
   fill: none;
-  stroke: #6366f1;
+  stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
 }
+
+.iconGlyph {
+  color: currentColor;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.iconPrimary { color: #6366f1; }
+.iconWarning { color: #d97706; }
+.iconSuccess { color: #16a34a; }
+.iconDanger { color: #dc2626; }
 
 .content {
   min-width: 0;

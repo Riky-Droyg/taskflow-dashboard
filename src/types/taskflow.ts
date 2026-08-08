@@ -1,13 +1,14 @@
 export type Trend = "up" | "down";
 
-export type TaskStatus =
-  | "To Do"
-  | "In Progress"
-  | "Completed"
-  | "Blocked"
-  | "Due Today";
+export type TaskStatus = "To Do" | "In Progress" | "Completed" | "Blocked";
+export type TaskDeadlineState = "Upcoming" | "Due Today" | "Overdue" | "Completed";
+export type TaskDisplayStatus = TaskStatus | "Due Today" | "Overdue";
+export type TaskPriority = "Low" | "Medium" | "High";
+export type TaskTimeMode = "deadline" | "duration";
+export type CalendarTone = "primary" | "warning" | "success" | "rose";
 
 export type MemberPresence = "Online" | "Away" | "Offline";
+export type MemberPermission = "owner" | "admin" | "executor";
 
 export type MetricTone = "primary" | "warning" | "success" | "danger";
 
@@ -38,7 +39,7 @@ export interface TaskOverviewPoint {
 }
 
 export interface TaskStatusDatum {
-  name: Exclude<TaskStatus, "Due Today">;
+  name: TaskStatus;
   value: number;
   fill: string;
 }
@@ -47,7 +48,7 @@ export interface RecentTask {
   id: number;
   title: string;
   project: string;
-  status: TaskStatus;
+  status: TaskDisplayStatus;
 }
 
 export interface ScheduleEvent {
@@ -64,42 +65,52 @@ export interface WorkspaceMetric {
   tone: MetricTone;
 }
 
-export interface TaskRecord extends RecentTask {
-  assignee: string;
-  due: string;
+export interface TaskRecord {
+  id: number;
+  title: string;
+  description: string;
+  project: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assignees: string[];
+  timeMode: TaskTimeMode;
+  dueDate: string;
+  dueTime: string;
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
+  calendarTone: CalendarTone;
+  createdAt: string;
+  updatedAt: string;
 }
+
+export type TaskDraft = Omit<TaskRecord, "id" | "createdAt" | "updatedAt">;
 
 export interface ProjectRecord {
   id: number;
+  teamId: number;
   name: string;
   description: string;
   progress: number;
   tasks: string;
-  due: string;
+  startDate: string;
+  endDate: string;
   initials: string[];
   tone: "purple" | "orange" | "green" | "blue" | "rose" | "cyan";
 }
 
-export interface CalendarDay {
-  day: number;
-  muted?: boolean;
-  today?: boolean;
-  event?: string;
+export type ProjectDraft = Omit<ProjectRecord, "id" | "teamId">;
+
+export interface TeamRecord {
+  id: number;
+  name: string;
+  description: string;
+  memberEmails: string[];
+  tone: "purple" | "orange" | "green" | "blue";
 }
 
-export interface CalendarAgendaEvent {
-  time: string;
-  title: string;
-  type: string;
-  duration: string;
-  tone: "primary" | "warning" | "success" | "rose";
-}
-
-export interface CalendarViewConfig {
-  monthLabel: string;
-  eventCount: number;
-  selectedDateLabel: string;
-}
+export type TeamDraft = Omit<TeamRecord, "id">;
 
 export interface TeamMember {
   initials: string;
@@ -109,19 +120,8 @@ export interface TeamMember {
   tasks: number;
   workload: number;
   status: MemberPresence;
+  permission: MemberPermission;
   avatarTone: "primary" | "green" | "orange" | "rose";
-}
-
-export interface WeeklyReportDatum {
-  day: string;
-  completed: number;
-  created: number;
-}
-
-export interface ReportInsight {
-  title: string;
-  detail: string;
-  tone: MetricTone;
 }
 
 export interface SettingsPreference {
@@ -142,5 +142,4 @@ export interface SettingsProfile {
   email: string;
   role: string;
   timezone: string;
-  bio: string;
 }

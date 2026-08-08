@@ -32,7 +32,7 @@
 
 .tasksList {
   display: grid;
-  gap: 17px;
+  gap: 5px;
   width: 100%;
 }
 

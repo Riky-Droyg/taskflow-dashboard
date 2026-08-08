@@ -1,0 +1,28 @@
+.backdrop { position: fixed; z-index: 60; inset: 0; display: grid; padding: 20px; overflow-y: auto; background: rgba(15, 23, 42, .5); place-items: center; }
+.modal { width: min(100%, 620px); overflow: hidden; border: 1px solid rgba(255,255,255,.4); border-radius: 18px; background: white; box-shadow: 0 28px 80px rgba(15, 23, 42, .28); }
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 24px; border-bottom: 1px solid var(--color-border); background: linear-gradient(135deg, #f8faff, #fff); }
+.eyebrow { color: #6366f1; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.header h2 { margin-top: 7px; font-size: 22px; line-height: 1.3; }
+.closeButton { color: #64748b; font-size: 27px; line-height: 1; }
+.content { padding: 24px; }
+.description { padding: 14px 16px; border-radius: 11px; background: #f8fafc; color: #475569; font-size: 13px; line-height: 1.65; }
+.detailsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+.detailsGrid div { min-width: 0; }
+.detailsGrid dt { margin-bottom: 6px; color: #94a3b8; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.detailsGrid dd { color: #1e293b; font-size: 13px; font-weight: 650; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-height: 27px; padding: 5px 10px; border-radius: 8px; font-size: 10px; font-weight: 750; white-space: nowrap; }
+.statusTodo { background: #eef2ff; color: #4f46e5; }
+.statusProgress { background: #fef3c7; color: #b7791f; }
+.statusCompleted { background: #dcfce7; color: #15803d; }
+.statusBlocked { background: #fee2e2; color: #dc2626; }
+.priorityLow { background: #f1f5f9; color: #64748b; }
+.priorityMedium { background: #fff7ed; color: #d97706; }
+.priorityHigh { background: #fef2f2; color: #dc2626; }
+.avatar { display: grid; width: 30px; height: 30px; border-radius: 50%; background: #e0e7ff; color: #4338ca; font-size: 10px; place-items: center; }
+.assignees { display: flex; flex-wrap: wrap; gap: 5px; }
+.overdue { color: #dc2626 !important; }
+.footer { display: flex; justify-content: flex-end; gap: 10px; padding: 17px 24px 22px; }
+.cancelButton, .editButton { min-height: 39px; padding: 9px 16px; border-radius: 9px; font-size: 12px; font-weight: 700; }
+.cancelButton { border: 1px solid var(--color-border); color: #64748b; }
+.editButton { background: #6366f1; color: white; box-shadow: 0 7px 16px rgba(99,102,241,.22); }
+@media (max-width: 520px) { .backdrop { padding: 10px; place-items: start center; } .header, .content { padding: 18px; } .detailsGrid { grid-template-columns: 1fr; gap: 15px; } .footer { padding: 14px 18px 18px; } }

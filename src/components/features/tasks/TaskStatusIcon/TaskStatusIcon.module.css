@@ -1,0 +1,16 @@
+.svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.glyph {
+  color: currentColor;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}

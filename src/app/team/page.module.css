@@ -2,10 +2,548 @@
   overflow: hidden;
 }
 
+.teamGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.teamCard {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  color: #334155;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.teamCard:hover,
+.teamCard:focus-visible {
+  border-color: #a5b4fc;
+  box-shadow: 0 10px 26px rgba(99, 102, 241, 0.11);
+  transform: translateY(-2px);
+}
+
+.activeTeam {
+  border-color: #818cf8;
+  box-shadow: inset 0 0 0 1px #818cf8;
+}
+
+.teamIcon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  color: white;
+  font-size: 18px;
+  font-weight: 800;
+  place-items: center;
+}
+
+.purple {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+.orange {
+  background: linear-gradient(135deg, #f59e0b, #fb7185);
+}
+.green {
+  background: linear-gradient(135deg, #22c55e, #14b8a6);
+}
+.blue {
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+}
+
+.teamCopy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.teamCopy strong {
+  font-size: 14px;
+}
+.teamCopy small {
+  overflow: hidden;
+  color: #64748b;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.teamCopy em {
+  color: #6366f1;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.cardActions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.cardActions > small {
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 700;
+}
+.selectButton,
+.primaryButton,
+.cancelButton,
+.backButton {
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.selectButton {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+.selectButton:hover {
+  background: #e0e7ff;
+}
+.primaryButton {
+  background: #6366f1;
+  color: white;
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.2);
+}
+.primaryButton:hover {
+  background: #5558df;
+}
+.cancelButton,
+.backButton {
+  border: 1px solid var(--color-border);
+  background: white;
+  color: #64748b;
+}
+.backButton {
+  margin-bottom: 16px;
+}
+.activeBadge,
+.activeIndicator {
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #15803d;
+  font-size: 10px;
+  font-weight: 800;
+}
+.activeBadge {
+  padding: 7px 10px;
+}
+.activeIndicator {
+  padding: 10px 14px;
+}
+
+.detailNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.detailNav .backButton {
+  margin-bottom: 0;
+}
+
+.teamFormCard {
+  max-width: 850px;
+  padding: 24px;
+}
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.fullField {
+  grid-column: 1 / -1;
+}
+.field {
+  display: grid;
+  gap: 8px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+.field input,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: white;
+  padding: 12px 14px;
+  color: #334155;
+  font: inherit;
+  outline: none;
+  resize: vertical;
+}
+.field input:focus,
+.field textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+.field .invalid {
+  border-color: #ef4444;
+  background: #fffafa;
+}
+.field small {
+  color: #dc2626;
+  font-size: 9px;
+}
+.field > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.field > span em {
+  color: #94a3b8;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 600;
+}
+.fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.fieldset legend {
+  margin-bottom: 10px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+.memberPicker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.memberOption {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: white;
+  padding: 10px;
+  color: #334155;
+  text-align: left;
+  cursor: pointer;
+}
+.memberOption:hover {
+  border-color: #a5b4fc;
+}
+.selectedMember {
+  border-color: #818cf8;
+  background: #f5f7ff;
+}
+.memberOption > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.memberOption strong,
+.memberOption small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.memberOption strong {
+  font-size: 11px;
+}
+.memberOption small {
+  color: #94a3b8;
+  font-size: 9px;
+}
+.memberOption b {
+  color: #6366f1;
+  font-size: 16px;
+}
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.colorButton {
+  width: 38px;
+  height: 38px;
+  border: 3px solid white;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px #cbd5e1;
+}
+.selectedColor {
+  box-shadow: 0 0 0 3px #818cf8;
+}
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+.emptyState {
+  padding: 28px;
+  color: #94a3b8;
+  font-size: 11px;
+  text-align: center;
+}
+
+.teamsHeader,
+.membersPageHeader {
+  position: relative;
+}
+
+.teamHeaderActions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.membersButton,
+.inlineAddButton {
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  background: #f5f7ff;
+  color: #4f46e5;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.membersButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+.membersButton svg {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.membersButton:hover,
+.inlineAddButton:hover {
+  background: #e9edff;
+}
+.membersPageHeader > .primaryButton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 40px;
+}
+.legendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+}
+.inlineAddButton {
+  padding: 7px 10px;
+}
+
+.memberModalBackdrop {
+  position: fixed;
+  z-index: 110;
+  inset: 0;
+  display: grid;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(4px);
+  place-items: center;
+}
+.memberModal {
+  width: min(100%, 650px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 18px;
+  background: white;
+  padding: 24px;
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.3);
+}
+
+.memberFormTitle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.memberFormTitle h2 {
+  color: #334155;
+  font-size: 15px;
+}
+.memberFormTitle p {
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+.iconButton {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #6366f1;
+  font-size: 20px;
+  cursor: pointer;
+}
+.memberFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.selectField {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+.allMembersPanel {
+  overflow: hidden;
+}
+.memberTotal {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+}
+.allMembersGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  background: #f8fafc;
+}
+.memberManagementCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: white;
+  padding: 16px;
+}
+.memberRoleAccess {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+.managementRole {
+  align-self: center;
+  color: #6366f1;
+  font-size: 10px;
+  font-weight: 700;
+}
+.permissionBadge {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 9px;
+  font-weight: 800;
+}
+.permissionOwner {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+.permissionAdmin {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+.permissionExecutor {
+  background: #ecfdf5;
+  color: #15803d;
+}
+.permissionHint {
+  margin-top: 16px;
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+.permissionHint strong {
+  font-size: 11px;
+}
+.permissionHint p {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.memberTeams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.memberTeams span {
+  border-radius: 999px;
+  background: #eef2ff;
+  padding: 5px 8px;
+  color: #4f46e5;
+  font-size: 9px;
+  font-weight: 700;
+}
+.memberTeams small {
+  color: #94a3b8;
+  font-size: 9px;
+}
+.managementActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.managementActions button {
+  border: 0;
+  border-radius: 8px;
+  background: #eef2ff;
+  padding: 7px 10px;
+  color: #4f46e5;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.managementActions .deleteButton {
+  background: #fff1f2;
+  color: #dc2626;
+}
+.managementActions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .memberHeader,
 .memberRow {
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) minmax(130px, 1fr) 65px minmax(130px, 0.9fr) 80px;
+  grid-template-columns:
+    minmax(190px, 1.4fr) minmax(105px, 0.8fr) 82px 50px minmax(115px, 0.8fr)
+    72px;
   align-items: center;
   gap: 18px;
 }
@@ -93,9 +631,15 @@
   border-radius: 50%;
 }
 
-.online { background: #22c55e; }
-.away { background: #f59e0b; }
-.offline { background: #cbd5e1; }
+.online {
+  background: #22c55e;
+}
+.away {
+  background: #f59e0b;
+}
+.offline {
+  background: #cbd5e1;
+}
 
 .visuallyHidden {
   position: absolute;
@@ -108,12 +652,23 @@
 @media (max-width: 1080px) {
   .memberHeader,
   .memberRow {
-    grid-template-columns: minmax(200px, 1.3fr) minmax(120px, 1fr) 50px minmax(120px, 0.8fr) 70px;
+    grid-template-columns:
+      minmax(180px, 1.2fr) minmax(95px, 0.8fr) 75px 45px minmax(105px, 0.8fr)
+      65px;
     gap: 12px;
   }
 }
 
 @media (max-width: 720px) {
+  .teamGrid {
+    grid-template-columns: 1fr;
+  }
+  .formGrid,
+  .memberPicker,
+  .memberFormGrid,
+  .allMembersGrid {
+    grid-template-columns: 1fr;
+  }
   .memberHeader {
     display: none;
   }
@@ -146,6 +701,35 @@
 }
 
 @media (max-width: 520px) {
+  .teamHeaderActions,
+  .membersPageHeader > .primaryButton {
+    position: static;
+    margin-bottom: 18px;
+  }
+  .teamHeaderActions {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .teamCard {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+  .cardActions {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    justify-items: stretch;
+    width: 100%;
+  }
+  .cardActions > small {
+    text-align: right;
+  }
+  .memberManagementCard {
+    grid-template-columns: 1fr;
+  }
+  .managementActions {
+    justify-content: flex-start;
+  }
   .memberList {
     grid-template-columns: 1fr;
   }
