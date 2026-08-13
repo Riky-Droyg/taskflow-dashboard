@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import DashboardHeader from "@/components/layout/Dashboard/DashboardHeader/DashboardHeader";
 import StatsGrid from "@/components/layout/Dashboard/StatsGrid/StatsGrid";
@@ -11,6 +11,7 @@ import TaskFormModal from "@/components/features/tasks/TaskFormModal/TaskFormMod
 import TaskDetailsModal from "@/components/features/tasks/TaskDetailsModal/TaskDetailsModal";
 import { EmptyState, InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 import { createTaskAction, updateTaskAction } from "@/server/actions/task-actions";
+import { setActiveProjectAction } from "@/server/actions/active-project-actions";
 import type { ScheduleEvent, TaskOverviewPoint, UserAccount } from "@/types/taskflow";
 import type { ServerTask, ServerTaskDraft, ServerTaskProject } from "@/types/server-task";
 import s from "./style.module.css";
@@ -20,19 +21,32 @@ export default function DashboardWorkspace({
   tasks,
   projects,
   currentUserId,
+  initialProjectId,
 }: {
   account: UserAccount;
   tasks: ServerTask[];
   projects: ServerTaskProject[];
   currentUserId: string;
+  initialProjectId: string;
 }) {
   const router = useRouter();
-  const [projectId, setProjectId] = useState<string>("All");
+  const [projectId, setProjectId] = useState<string>(initialProjectId);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ServerTask | null>(null);
   const [viewing, setViewing] = useState<ServerTask | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  useEffect(() => {
+    void setActiveProjectAction(initialProjectId);
+  }, [initialProjectId]);
+  function changeProject(value: string) {
+    setProjectId(value);
+    startTransition(async () => {
+      const result = await setActiveProjectAction(value);
+      if (!result.success) return setError(result.error.message);
+      router.push(`/dashboard?project=${encodeURIComponent(value)}`);
+    });
+  }
   const scoped = projectId === "All" ? tasks : tasks.filter((task) => task.projectId === projectId);
   const projectName =
     projectId === "All"
@@ -199,7 +213,7 @@ export default function DashboardWorkspace({
       <div className={s.projectFilter}>
         <label>
           Project{" "}
-          <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+          <select value={projectId} onChange={(event) => changeProject(event.target.value)}>
             <option value="All">All projects</option>
             {projects.map((project) => (
               <option value={project.id} key={project.id}>

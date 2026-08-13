@@ -9,6 +9,11 @@
   background: #eef2ff;
 }
 
+.notificationWrapper:hover,
+.notificationWrapper:focus-visible {
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+}
+
 .notificationIcon {
   width: 22px;
   height: 22px;
@@ -42,4 +47,13 @@
 }
 .container {
   position: relative;
+}
+
+@media (max-width: 520px) {
+  .popover {
+    position: fixed;
+    top: 62px;
+    right: 12px;
+    width: min(280px, calc(100vw - 24px));
+  }
 }

@@ -53,8 +53,15 @@
   color: #4f46e5;
   font-size: 10px;
   font-weight: 750;
+  max-width: 100%;
+}
+.chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .chip button {
+  flex: 0 0 auto;
   display: grid;
   width: 16px;
   height: 16px;
@@ -117,6 +124,26 @@
   font-size: 9px;
   font-weight: 800;
   place-items: center;
+  overflow: hidden;
+}
+.optionCopy {
+  display: grid;
+  min-width: 0;
+}
+.optionCopy strong,
+.optionCopy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.optionCopy strong {
+  font-size: 11px;
+}
+.optionCopy small {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 500;
 }
 .check {
   color: #6366f1;

@@ -38,7 +38,7 @@ export const auth = betterAuth({
     },
   },
   rateLimit: {
-    enabled: true,
+    enabled: process.env.DISABLE_AUTH_RATE_LIMIT !== "true",
     window: 60,
     max: 20,
   },

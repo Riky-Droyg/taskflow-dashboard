@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import TaskDetailsModal from "@/components/features/tasks/TaskDetailsModal/TaskDetailsModal";
@@ -17,6 +17,8 @@ import { createTaskAction, updateTaskAction } from "@/server/actions/task-action
 import type { CalendarTone } from "@/types/taskflow";
 import type { ServerTask, ServerTaskDraft, ServerTaskProject } from "@/types/server-task";
 import { EmptyState, InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
+import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
+import { setActiveProjectAction } from "@/server/actions/active-project-actions";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
@@ -36,10 +38,12 @@ export default function CalendarWorkspace({
   tasks,
   projects,
   currentUserId,
+  initialProjectId,
 }: {
   tasks: ServerTask[];
   projects: ServerTaskProject[];
   currentUserId: string;
+  initialProjectId: string;
 }) {
   const router = useRouter();
   const today = useMemo(() => new Date(), []);
@@ -54,13 +58,19 @@ export default function CalendarWorkspace({
   const [editing, setEditing] = useState<ServerTask | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [projectId, setProjectId] = useState(initialProjectId);
+  useEffect(() => {
+    void setActiveProjectAction(initialProjectId);
+  }, [initialProjectId]);
+  const scopedTasks =
+    projectId === "All" ? tasks : tasks.filter((task) => task.projectId === projectId);
   const canCreate = projects.some(({ permission }) => permission !== "executor");
   const canEdit = (task: ServerTask) =>
     projects.find(({ id }) => id === task.projectId)?.permission !== "executor" ||
     task.assigneeIds.includes(currentUserId);
   const items = useMemo<CalendarItem[]>(
     () =>
-      tasks
+      scopedTasks
         .flatMap<CalendarItem>((task): CalendarItem[] =>
           task.timeMode === "deadline"
             ? [
@@ -101,7 +111,7 @@ export default function CalendarWorkspace({
         )
         .filter(({ date }) => date)
         .sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`)),
-    [tasks],
+    [scopedTasks],
   );
   const cells = useMemo(() => createCalendarGrid(currentMonth, today), [currentMonth, today]);
   const monthPrefix = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, "0")}`;
@@ -112,7 +122,10 @@ export default function CalendarWorkspace({
   );
   const createDraft: ServerTaskDraft = {
     ...emptyTaskDraft,
-    projectId: projects.find(({ permission }) => permission !== "executor")?.id ?? "",
+    projectId:
+      projects.find(({ id, permission }) => id === projectId && permission !== "executor")?.id ??
+      projects.find(({ permission }) => permission !== "executor")?.id ??
+      "",
     dueDate: selectedDate,
     startDate: selectedDate,
     endDate: selectedDate,
@@ -151,15 +164,35 @@ export default function CalendarWorkspace({
     setSelectedDate(toDateKey(next));
     setShowAll(false);
   }
+  function changeProject(value: string) {
+    setProjectId(value);
+    startTransition(async () => {
+      const result = await setActiveProjectAction(value);
+      if (!result.success) return setError(result.error.message);
+      router.push(`/calendar?project=${encodeURIComponent(value)}`);
+    });
+  }
 
   return (
     <main className={ui.page}>
       <PageHeader
         title="Calendar"
+        showTitle={false}
         description="See task deadlines and scheduled work in one place."
         actionLabel={canCreate ? "Create Task" : undefined}
         onAction={canCreate ? () => setCreating(true) : undefined}
       />
+      <div className={s.projectFilter}>
+        <CustomSelect
+          value={projectId}
+          options={[
+            { value: "All", label: "All projects" },
+            ...projects.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
+          onChange={changeProject}
+          ariaLabel="Filter calendar by project"
+        />
+      </div>
       <InlineError message={error} />
       <div className={s.calendarLayout} aria-busy={pending}>
         <section className={`${ui.card} ${s.calendarCard}`}>

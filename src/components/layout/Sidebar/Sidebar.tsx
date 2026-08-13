@@ -1,18 +1,25 @@
 "use client";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import s from "./Sidebar.module.css";
 import SidebarItem from "./SidebarItem/SidebarItem";
-import SidebarAccount from "./SidebarAccount/SidebarAccount";
 import { sidebarItems } from "@/config/navigation";
-import { useAuth } from "@/components/providers/AuthProvider";
-import { authClient } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
-function Sidebar() {
-  const router = useRouter();
-  const { user } = useAuth();
+function Sidebar({
+  projects,
+  activeProjectId,
+}: {
+  projects: Array<{ id: string; name: string; color: string }>;
+  activeProjectId: string;
+}) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const requestedProjectId = searchParams.get("project");
+  const visibleProjectId =
+    requestedProjectId === "All" || projects.some(({ id }) => id === requestedProjectId)
+      ? requestedProjectId
+      : activeProjectId;
+  const currentProject = projects.find(({ id }) => id === visibleProjectId);
 
   const itemsMenu = sidebarItems.map((el) => (
     <SidebarItem
@@ -64,16 +71,17 @@ function Sidebar() {
           </button>
         </div>
 
-        <SidebarAccount
-          name={user.name}
-          mail={user.mail}
-          url={user.url}
-          onSignOut={async () => {
-            await authClient.signOut();
-            router.push("/login");
-            router.refresh();
-          }}
-        />
+        <div className={s.currentProject} aria-label="Current project">
+          <span className={s.currentProjectLabel}>Current project</span>
+          <span className={s.currentProjectValue}>
+            {currentProject ? (
+              <i style={{ backgroundColor: currentProject.color }} aria-hidden="true" />
+            ) : null}
+            <strong title={currentProject?.name ?? "All projects"}>
+              {currentProject?.name ?? "All projects"}
+            </strong>
+          </span>
+        </div>
       </div>
     </aside>
   );

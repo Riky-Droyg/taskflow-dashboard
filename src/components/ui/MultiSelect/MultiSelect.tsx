@@ -35,6 +35,7 @@ export default function MultiSelect({
   function toggle(value: string) {
     onChange(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
   }
+  const optionFor = (value: string) => options.find((option) => option.value === value);
   return (
     <div className={s.root} ref={rootRef}>
       <div
@@ -57,7 +58,7 @@ export default function MultiSelect({
           {values.length
             ? values.map((value) => (
                 <span className={s.chip} key={value}>
-                  {value}
+                  <span>{optionFor(value)?.label ?? value}</span>
                   <button
                     type="button"
                     aria-label={`Remove ${value}`}
@@ -88,8 +89,13 @@ export default function MultiSelect({
                 onClick={() => toggle(option.value)}
                 key={option.value}
               >
-                <span className={s.avatar}>{option.label}</span>
-                <span>{option.label}</span>
+                <span className={s.avatar} aria-hidden="true">
+                  {option.initials ?? option.label.slice(0, 2).toUpperCase()}
+                </span>
+                <span className={s.optionCopy}>
+                  <strong>{option.label}</strong>
+                  {option.description ? <small>{option.description}</small> : null}
+                </span>
                 <span className={s.check}>{values.includes(option.value) ? "✓" : ""}</span>
               </button>
             ))

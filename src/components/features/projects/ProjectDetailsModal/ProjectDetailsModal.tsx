@@ -9,12 +9,14 @@ export default function ProjectDetailsModal({
   onClose,
   onEdit,
   onViewTasks,
+  onViewTeam,
   canEdit = true,
 }: {
   project: ServerProject;
   onClose: () => void;
   onEdit: () => void;
   onViewTasks: () => void;
+  onViewTeam: () => void;
   canEdit?: boolean;
 }) {
   useEffect(() => {
@@ -95,6 +97,9 @@ export default function ProjectDetailsModal({
           </button>
           <button className={s.tasksButton} type="button" onClick={onViewTasks}>
             View project tasks
+          </button>
+          <button className={s.tasksButton} type="button" onClick={onViewTeam}>
+            View project team
           </button>
           {canEdit ? (
             <button className={s.editButton} type="button" onClick={onEdit}>

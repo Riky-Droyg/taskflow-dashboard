@@ -11,7 +11,7 @@ export default function DashboardHeader({ name, onCreateTask }: DashboardHeaderP
   return (
     <header className={s.wrapper}>
       <div className={s.greetingContent}>
-        <h1 className={s.greetingLine}>{greetingLine}</h1>
+        <p className={s.greetingLine}>{greetingLine}</p>
         <p className={s.greetingParagraph}>{text}</p>
       </div>
       {onCreateTask ? (

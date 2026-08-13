@@ -70,7 +70,9 @@ export default function TaskFormModal({
   const selectedProject = projects.find((project) => project.id === draft.projectId);
   const assigneeOptions = (selectedProject?.members ?? []).map((member) => ({
     value: member.id,
-    label: `${member.name} — ${member.email}`,
+    label: member.name,
+    description: member.email,
+    initials: member.initials,
   }));
 
   useEffect(() => {

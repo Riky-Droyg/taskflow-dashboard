@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import MetricsGrid from "@/components/layout/Workspace/MetricsGrid/MetricsGrid";
@@ -23,6 +23,7 @@ import {
 } from "@/server/actions/task-actions";
 import type { TaskPriority, TaskStatus } from "@/types/taskflow";
 import type { ServerTask, ServerTaskDraft, ServerTaskProject } from "@/types/server-task";
+import { setActiveProjectAction } from "@/server/actions/active-project-actions";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
@@ -92,6 +93,30 @@ export default function TasksWorkspace({
   const [deleting, setDeleting] = useState<ServerTask | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    void setActiveProjectAction(initialProject);
+  }, [initialProject]);
+
+  function replaceParams(changes: Record<string, string>) {
+    const params = new URLSearchParams(window.location.search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (!value || value === "All") params.delete(key);
+      else params.set(key, value);
+    }
+    router.replace(`/tasks${params.size ? `?${params}` : ""}`);
+  }
+
+  function changeProject(value: string) {
+    setProjectFilter(value);
+    startTransition(async () => {
+      const result = await setActiveProjectAction(value);
+      if (!result.success) return setError(result.error.message);
+      const params = new URLSearchParams(window.location.search);
+      params.set("project", value);
+      router.push(`/tasks?${params}`);
+    });
+  }
 
   const visibleTasks = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -168,6 +193,7 @@ export default function TasksWorkspace({
     <main className={ui.page}>
       <PageHeader
         title="Tasks"
+        showTitle={false}
         description="Plan, prioritize and track everything your team is working on."
         actionLabel={canCreate ? "Create Task" : undefined}
         onAction={canCreate ? () => setEditing("new") : undefined}
@@ -191,13 +217,17 @@ export default function TasksWorkspace({
               placeholder="Search tasks..."
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onBlur={() => replaceParams({ q: query.trim() })}
             />
           </label>
           <div className={ui.filterGroup}>
             <CustomSelect
               value={statusFilter}
               options={filterOptions}
-              onChange={(value) => setStatusFilter(value as StatusFilter)}
+              onChange={(value) => {
+                setStatusFilter(value as StatusFilter);
+                replaceParams({ status: value });
+              }}
               ariaLabel="Filter by status"
             />
             <CustomSelect
@@ -206,7 +236,7 @@ export default function TasksWorkspace({
                 { value: "All", label: "All projects" },
                 ...projects.map(({ id, name }) => ({ value: id, label: name })),
               ]}
-              onChange={setProjectFilter}
+              onChange={changeProject}
               ariaLabel="Filter by project"
             />
             <CustomSelect

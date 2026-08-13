@@ -4,15 +4,16 @@ export default defineConfig({
   testDir: "./e2e",
   workers: 1,
   expect: { timeout: 15_000 },
-  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure" },
+  use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: "npm run build && npm start",
-    url: "http://localhost:3000/login",
-    reuseExistingServer: !process.env.CI,
+    command:
+      "BETTER_AUTH_URL=http://localhost:3100 DISABLE_AUTH_RATE_LIMIT=true npm run build && BETTER_AUTH_URL=http://localhost:3100 DISABLE_AUTH_RATE_LIMIT=true npm start -- -p 3100",
+    url: "http://localhost:3100/login",
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

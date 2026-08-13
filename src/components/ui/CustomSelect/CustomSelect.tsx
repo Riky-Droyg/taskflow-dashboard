@@ -6,6 +6,8 @@ import s from "./CustomSelect.module.css";
 export interface CustomSelectOption {
   value: string;
   label: string;
+  description?: string;
+  initials?: string;
 }
 
 interface CustomSelectProps {

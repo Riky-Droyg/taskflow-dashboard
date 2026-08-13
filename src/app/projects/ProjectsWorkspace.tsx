@@ -17,6 +17,7 @@ import {
 } from "@/server/actions/project-actions";
 import type { ActionResult } from "@/server/actions/action-result";
 import type { ServerProject, ServerProjectDraft } from "@/types/server-project";
+import { setActiveProjectAction } from "@/server/actions/active-project-actions";
 
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
@@ -34,8 +35,10 @@ type ProjectAction = { type: "archive" | "restore" | "delete"; project: ServerPr
 
 export default function ProjectsWorkspace({
   initialProjects,
+  initialActiveProjectId,
 }: {
   initialProjects: ServerProject[];
+  initialActiveProjectId: string;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -47,8 +50,10 @@ export default function ProjectsWorkspace({
   const [pendingAction, setPendingAction] = useState<ProjectAction | null>(null);
   const [operationError, setOperationError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-  const [activeProjectId, setActiveProjectId] = useState(
-    () => initialProjects.find((item) => item.status === "active")?.id,
+  const [activeProjectId, setActiveProjectId] = useState(() =>
+    initialProjects.some(({ id, status }) => id === initialActiveProjectId && status === "active")
+      ? initialActiveProjectId
+      : initialProjects.find((item) => item.status === "active")?.id,
   );
 
   const visible = useMemo(
@@ -69,6 +74,11 @@ export default function ProjectsWorkspace({
 
   function selectProject(id: string) {
     setActiveProjectId(id);
+    startTransition(async () => {
+      const result = await setActiveProjectAction(id);
+      if (!result.success) setOperationError(result.error.message);
+      else router.refresh();
+    });
   }
 
   function handleResult<T>(result: ActionResult<T>, onSuccess: () => void) {
@@ -130,6 +140,7 @@ export default function ProjectsWorkspace({
     <main className={ui.page}>
       <PageHeader
         title="Projects"
+        showTitle={false}
         description="Keep your initiatives organized and moving toward the finish line."
         actionLabel="New Project"
         onAction={openCreate}
@@ -312,7 +323,16 @@ export default function ProjectsWorkspace({
             setViewingProject(null);
           }}
           onViewTasks={() =>
-            router.push(`/tasks?project=${encodeURIComponent(viewingProject.name)}`)
+            startTransition(async () => {
+              await setActiveProjectAction(viewingProject.id);
+              router.push(`/tasks?project=${encodeURIComponent(viewingProject.id)}`);
+            })
+          }
+          onViewTeam={() =>
+            startTransition(async () => {
+              await setActiveProjectAction(viewingProject.id);
+              router.push(`/team?project=${encodeURIComponent(viewingProject.id)}`);
+            })
           }
           canEdit={viewingProject.permission === "owner"}
         />

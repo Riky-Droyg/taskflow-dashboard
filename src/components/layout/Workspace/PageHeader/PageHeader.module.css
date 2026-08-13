@@ -19,6 +19,10 @@
   gap: 10px;
 }
 
+.titleRowHidden:empty {
+  display: none;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;

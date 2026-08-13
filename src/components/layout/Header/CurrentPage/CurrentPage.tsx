@@ -9,7 +9,7 @@ function CurrentPage() {
   });
   const currentPage = findCurrentPage?.title;
 
-  return <div className={s.currentPage}>{currentPage}</div>;
+  return <h1 className={s.currentPage}>{currentPage}</h1>;
 }
 
 export default CurrentPage;

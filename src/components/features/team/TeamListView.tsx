@@ -18,6 +18,7 @@ export default function TeamListView({
       <div className={s.teamsHeader}>
         <PageHeader
           title="Teams"
+          showTitle={false}
           description="Open a project team to view its members, roles and project access."
         />
         <div className={s.teamHeaderActions}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ConfirmModal from "@/components/ui/ConfirmModal/ConfirmModal";
 import TeamListView from "@/components/features/team/TeamListView";
@@ -16,6 +16,7 @@ import {
 } from "@/server/actions/member-actions";
 import type { ServerProjectMember, ServerTeam, SharedMember } from "@/types/server-team";
 import { createInvitationAction } from "@/server/actions/invitation-actions";
+import { setActiveProjectAction } from "@/server/actions/active-project-actions";
 
 type Screen = { mode: "list" } | { mode: "members" } | { mode: "details"; projectId: string };
 type FormState = { member?: ServerProjectMember } | null;
@@ -41,9 +42,19 @@ function sharedMembers(teams: ServerTeam[]): SharedMember[] {
   return [...values.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export default function TeamWorkspace({ initialTeams }: { initialTeams: ServerTeam[] }) {
+export default function TeamWorkspace({
+  initialTeams,
+  initialProjectId,
+}: {
+  initialTeams: ServerTeam[];
+  initialProjectId?: string;
+}) {
   const router = useRouter();
-  const [screen, setScreen] = useState<Screen>({ mode: "list" });
+  const [screen, setScreen] = useState<Screen>(
+    initialProjectId && initialTeams.some(({ id }) => id === initialProjectId)
+      ? { mode: "details", projectId: initialProjectId }
+      : { mode: "list" },
+  );
   const [form, setForm] = useState<FormState>(null);
   const [removeTarget, setRemoveTarget] = useState<ServerProjectMember | null>(null);
   const [transferTarget, setTransferTarget] = useState<ServerProjectMember | null>(null);
@@ -52,6 +63,24 @@ export default function TeamWorkspace({ initialTeams }: { initialTeams: ServerTe
   const team =
     screen.mode === "details" ? initialTeams.find(({ id }) => id === screen.projectId) : undefined;
   const members = useMemo(() => sharedMembers(initialTeams), [initialTeams]);
+
+  useEffect(() => {
+    if (initialProjectId) void setActiveProjectAction(initialProjectId);
+  }, [initialProjectId]);
+
+  const openTeam = (projectId: string) => {
+    setScreen({ mode: "details", projectId });
+    startTransition(async () => {
+      const result = await setActiveProjectAction(projectId);
+      if (!result.success) return setError(result.error.message);
+      router.push(`/team?project=${encodeURIComponent(projectId)}`);
+    });
+  };
+
+  const closeTeam = () => {
+    setScreen({ mode: "list" });
+    router.push("/team");
+  };
 
   const run = (operation: () => Promise<{ success: boolean; error?: { message: string } }>) => {
     setError("");
@@ -74,7 +103,7 @@ export default function TeamWorkspace({ initialTeams }: { initialTeams: ServerTe
           team={team}
           pending={pending}
           error={error}
-          onBack={() => setScreen({ mode: "list" })}
+          onBack={closeTeam}
           onAdd={() => setForm({})}
           onEdit={(member) => setForm({ member })}
           onRemove={setRemoveTarget}
@@ -129,7 +158,7 @@ export default function TeamWorkspace({ initialTeams }: { initialTeams: ServerTe
     <TeamListView
       teams={initialTeams}
       onOpenMembers={() => setScreen({ mode: "members" })}
-      onOpenTeam={(projectId) => setScreen({ mode: "details", projectId })}
+      onOpenTeam={openTeam}
     />
   );
 }

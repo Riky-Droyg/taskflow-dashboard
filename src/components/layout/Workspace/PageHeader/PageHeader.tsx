@@ -6,6 +6,8 @@ interface PageHeaderProps {
   badge?: string;
   actionLabel?: string;
   onAction?: () => void;
+  showTitle?: boolean;
+  headingLevel?: "h1" | "h2";
 }
 
 export default function PageHeader({
@@ -14,12 +16,15 @@ export default function PageHeader({
   badge,
   actionLabel,
   onAction,
+  showTitle = true,
+  headingLevel = "h1",
 }: PageHeaderProps) {
+  const Heading = headingLevel;
   return (
     <header className={s.wrapper}>
       <div>
-        <div className={s.titleRow}>
-          <h1 className={s.title}>{title}</h1>
+        <div className={`${s.titleRow} ${!showTitle ? s.titleRowHidden : ""}`}>
+          {showTitle ? <Heading className={s.title}>{title}</Heading> : null}
           {badge ? (
             <span className={s.badge}>
               <span aria-hidden="true">✓</span>

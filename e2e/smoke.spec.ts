@@ -23,7 +23,7 @@ test("task can be created, edited and deleted", async ({ page }, testInfo) => {
     "CRUD is covered once; navigation covers mobile rendering.",
   );
   await signIn(page);
-  await page.goto("/tasks");
+  await page.goto("/tasks?project=All");
 
   const originalTitle = `Playwright task ${Date.now()}`;
   const editedTitle = `${originalTitle} edited`;
@@ -59,4 +59,46 @@ test("task can be created, edited and deleted", async ({ page }, testInfo) => {
   await editedRow.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete task" }).click();
   await expect(page.getByRole("heading", { name: editedTitle })).toHaveCount(0);
+});
+
+test("project context links tasks, team and header menus", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "chromium",
+    "The mobile smoke test already covers responsive workspace access.",
+  );
+  await signIn(page);
+
+  await page
+    .getByRole("heading", { name: "TaskFlow Dashboard" })
+    .locator("xpath=ancestor::article")
+    .press("Enter");
+  await page.getByRole("button", { name: "View project tasks" }).click();
+  await expect(page).toHaveURL(/\/tasks\?project=.+/);
+  await expect(page.getByRole("button", { name: "Filter by project" })).toHaveText(
+    "TaskFlow Dashboard",
+  );
+
+  await page.goto("/tasks");
+  await expect(page.getByRole("button", { name: "Filter by project" })).toHaveText(
+    "TaskFlow Dashboard",
+  );
+
+  await page.goto("/projects");
+  await page
+    .getByRole("heading", { name: "TaskFlow Dashboard" })
+    .locator("xpath=ancestor::article")
+    .press("Enter");
+  await page.getByRole("button", { name: "View project team" }).click();
+  await expect(page).toHaveURL(/\/team\?project=.+/);
+  await expect(page.getByRole("heading", { name: "TaskFlow Dashboard", level: 2 })).toBeVisible();
+
+  await page.getByRole("button", { name: "Open account menu" }).click();
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+  await page.locator("main").click({ position: { x: 5, y: 5 } });
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Notifications" }).click();
+  await expect(page.getByText("No new notifications.")).toBeVisible();
+  await page.locator("main").click({ position: { x: 5, y: 5 } });
+  await expect(page.getByText("No new notifications.")).toHaveCount(0);
 });

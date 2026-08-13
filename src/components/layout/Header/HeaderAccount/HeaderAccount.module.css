@@ -3,5 +3,74 @@
   object-fit: cover;
 }
 .account {
+  position: relative;
   display: flex;
+}
+
+.accountButton {
+  display: flex;
+  border-radius: 50%;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.accountButton:hover,
+.accountButton:focus-visible {
+  outline-color: #a5b4fc;
+}
+
+.menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 10px);
+  right: 0;
+  display: grid;
+  width: min(248px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.16);
+}
+
+.identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 14px 15px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.identity strong,
+.identity span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity strong {
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.identity span {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.menu > a,
+.menu > button {
+  padding: 11px 15px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.menu > a:hover,
+.menu > button:hover,
+.menu > a:focus-visible,
+.menu > button:focus-visible {
+  background: #f8fafc;
+  color: #4f46e5;
 }

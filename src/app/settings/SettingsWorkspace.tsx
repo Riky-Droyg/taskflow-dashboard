@@ -289,6 +289,7 @@ export default function SettingsWorkspace({
     <main className={ui.page} aria-busy={pending}>
       <PageHeader
         title="Settings"
+        showTitle={false}
         description="Manage your profile, notifications, integrations and security."
       />
       {message ? (

@@ -45,6 +45,7 @@ export default function TeamDetailsView({
       </div>
       <PageHeader
         title={team.name}
+        headingLevel="h2"
         description={team.description || "Project team"}
         badge={team.status === "archived" ? "Archived project" : `${team.members.length} members`}
         actionLabel={canManage ? "Add Member" : undefined}
