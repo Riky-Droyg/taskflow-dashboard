@@ -9,6 +9,7 @@ import RecentTasks from "@/components/layout/Dashboard/RecentTasks/RecentTasks";
 import UpcomingSchedule from "@/components/layout/Dashboard/UpcomingSchedule/UpcomingSchedule";
 import TaskFormModal from "@/components/features/tasks/TaskFormModal/TaskFormModal";
 import TaskDetailsModal from "@/components/features/tasks/TaskDetailsModal/TaskDetailsModal";
+import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
 import { EmptyState, InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 import { createTaskAction, updateTaskAction } from "@/server/actions/task-actions";
 import { setActiveProjectAction } from "@/server/actions/active-project-actions";
@@ -211,17 +212,18 @@ export default function DashboardWorkspace({
         onCreateTask={canCreate ? () => setCreating(true) : undefined}
       />
       <div className={s.projectFilter}>
-        <label>
-          Project{" "}
-          <select value={projectId} onChange={(event) => changeProject(event.target.value)}>
-            <option value="All">All projects</option>
-            {projects.map((project) => (
-              <option value={project.id} key={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className={s.projectFilterControl}>
+          <span id="dashboard-project-label">Project</span>
+          <CustomSelect
+            value={projectId}
+            options={[
+              { value: "All", label: "All projects" },
+              ...projects.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
+            onChange={changeProject}
+            ariaLabel="Filter dashboard by project"
+          />
+        </div>
       </div>
       <InlineError message={error} />
       {!scoped.length ? (

@@ -8,25 +8,27 @@
 .projectFilter {
   display: flex;
   justify-content: flex-end;
+  margin-bottom: 16px;
 }
 
-.projectFilter label {
+.projectFilterControl {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
   color: #64748b;
   font-size: 11px;
   font-weight: 700;
 }
 
-.projectFilter select {
-  min-height: 38px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: white;
-  padding: 0 12px;
-  color: #334155;
-  font: inherit;
+.projectFilterControl > div {
+  width: 260px;
+}
+
+.projectFilterControl > div > button {
+  min-height: 42px;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .topGrid,
@@ -51,6 +53,15 @@
   .dashboard {
     padding: var(--space-3) var(--space-2) var(--space-4);
   }
+
+  .projectFilterControl {
+    width: 100%;
+  }
+
+  .projectFilterControl > div {
+    flex: 1;
+    width: auto;
+  }
 }
 
 @media (max-width: 420px) {
@@ -65,5 +76,11 @@
 
   .topGrid {
     margin-bottom: var(--space-2);
+  }
+
+  .projectFilterControl {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
   }
 }
