@@ -27,10 +27,17 @@ export function toServerProject(
     status: "ACTIVE" | "ARCHIVED";
     updatedAt: Date;
     memberships: Array<{
+      id: string;
       userId: string;
       role: string;
       permission: ProjectPermission;
-      user: { id: string; name: string };
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        image: string | null;
+        jobTitle: string | null;
+      };
     }>;
     tasks: Array<{ status: TaskStatus }>;
   },
@@ -55,10 +62,16 @@ export function toServerProject(
     progress: totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0,
     completedTasks,
     totalTasks,
-    members: project.memberships.map(({ user }) => ({
-      id: user.id,
-      name: user.name,
-      initials: initials(user.name) || "?",
+    members: project.memberships.map((membership) => ({
+      membershipId: membership.id,
+      id: membership.user.id,
+      name: membership.user.name,
+      email: membership.user.email,
+      image: membership.user.image,
+      jobTitle: membership.user.jobTitle ?? "",
+      role: membership.role,
+      permission: permission(membership.permission),
+      initials: initials(membership.user.name) || "?",
     })),
     updatedAt: project.updatedAt.toISOString(),
   };

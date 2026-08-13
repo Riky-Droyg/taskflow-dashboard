@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import s from "./Sidebar.module.css";
 import SidebarItem from "./SidebarItem/SidebarItem";
 import SidebarAccount from "./SidebarAccount/SidebarAccount";
-import { sidebarItems } from "@/app/main.config";
+import { sidebarItems } from "@/config/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";

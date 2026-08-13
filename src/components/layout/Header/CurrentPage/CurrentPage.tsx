@@ -1,6 +1,6 @@
 import s from "./CurrentPage.module.css";
 import { usePathname } from "next/navigation";
-import { sidebarItems } from "@/app/main.config";
+import { sidebarItems } from "@/config/navigation";
 
 function CurrentPage() {
   const pathname = usePathname();

@@ -3,9 +3,7 @@ import "./globals.css";
 import Sidebar from "@/components/layout/Sidebar/Sidebar";
 import s from "./layout.module.css";
 import Header from "@/components/layout/Header/Header";
-import TeamProvider from "@/components/providers/TeamProvider";
 import AuthProvider from "@/components/providers/AuthProvider";
-import { projectMemberships, projects, tasks, teamMembers, teams } from "@/app/main.config";
 import { getCurrentUser } from "@/server/auth/session";
 
 export const metadata: Metadata = {
@@ -26,21 +24,13 @@ export default async function RootLayout({
           <AuthProvider
             user={{ id: user.id, name: user.name, mail: user.email, url: user.image ?? undefined }}
           >
-            <TeamProvider
-              teams={teams}
-              projects={projects}
-              members={teamMembers}
-              projectMemberships={projectMemberships}
-              tasks={tasks}
-            >
-              <div className={s.layoutWrapper}>
-                <Sidebar />
-                <div className={s.pageColumn}>
-                  <Header />
-                  {children}
-                </div>
+            <div className={s.layoutWrapper}>
+              <Sidebar />
+              <div className={s.pageColumn}>
+                <Header />
+                {children}
               </div>
-            </TeamProvider>
+            </div>
           </AuthProvider>
         ) : (
           children

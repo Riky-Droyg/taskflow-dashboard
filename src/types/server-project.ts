@@ -3,8 +3,14 @@ export type ServerProjectPermission = "owner" | "admin" | "executor";
 
 export interface ServerProjectMember {
   id: string;
+  membershipId: string;
   initials: string;
   name: string;
+  email: string;
+  image: string | null;
+  jobTitle: string;
+  role: string;
+  permission: ServerProjectPermission;
 }
 
 export interface ServerProject {

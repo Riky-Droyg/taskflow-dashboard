@@ -46,14 +46,14 @@ export interface TaskStatusDatum {
 }
 
 export interface RecentTask {
-  id: number;
+  id: string | number;
   title: string;
   project: string;
   status: TaskDisplayStatus;
 }
 
 export interface ScheduleEvent {
-  id: number;
+  id: string | number;
   time: string;
   title: string;
   duration: string;

@@ -1,15 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import {
-  formatTaskSchedule,
-  getTaskDeadlineState,
-  getTaskDisplayStatus,
-} from "@/lib/tasks/task-utils";
+import { formatTaskSchedule } from "@/lib/tasks/task-utils";
 import TaskStatusBadge from "@/components/features/tasks/TaskStatusBadge/TaskStatusBadge";
-import { useTaskflow } from "@/components/providers/TeamProvider";
-import { taskflowPermissions } from "@/lib/permissions/taskflow-permissions";
-import type { TaskPriority, TaskRecord } from "@/types/taskflow";
+import type { TaskPriority } from "@/types/taskflow";
+import type { ServerTask } from "@/types/server-task";
 import s from "./TaskDetailsModal.module.css";
 
 const priorityClass: Record<TaskPriority, string> = {
@@ -19,21 +14,18 @@ const priorityClass: Record<TaskPriority, string> = {
 };
 
 interface TaskDetailsModalProps {
-  task: TaskRecord;
+  task: ServerTask;
+  canEdit: boolean;
   onClose: () => void;
   onEdit: () => void;
 }
 
-export default function TaskDetailsModal({ task, onClose, onEdit }: TaskDetailsModalProps) {
-  const { projects, projectMemberships, members, currentMember, activePermission } = useTaskflow();
-  const project = projects.find((item) => item.id === task.projectId);
-  const canEdit = taskflowPermissions.canEditTask(
-    activePermission,
-    Boolean(currentMember && task.assigneeIds.includes(currentMember.id)),
-  );
-  const deadlineState = getTaskDeadlineState(task);
-  const displayStatus = getTaskDisplayStatus(task);
-
+export default function TaskDetailsModal({
+  task,
+  canEdit,
+  onClose,
+  onEdit,
+}: TaskDetailsModalProps) {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -72,12 +64,12 @@ export default function TaskDetailsModal({ task, onClose, onEdit }: TaskDetailsM
           <dl className={s.detailsGrid}>
             <div>
               <dt>Project</dt>
-              <dd>{project?.name ?? task.project}</dd>
+              <dd>{task.project}</dd>
             </div>
             <div>
               <dt>Status</dt>
               <dd>
-                <TaskStatusBadge status={displayStatus} />
+                <TaskStatusBadge status={task.displayStatus} />
               </dd>
             </div>
             <div>
@@ -91,30 +83,16 @@ export default function TaskDetailsModal({ task, onClose, onEdit }: TaskDetailsM
             <div>
               <dt>Assignees</dt>
               <dd className={s.assignees}>
-                {task.assigneeIds.map((memberId) => {
-                  const member = members.find((item) => item.id === memberId);
-                  const removed = !projectMemberships.some(
-                    (membership) =>
-                      membership.projectId === task.projectId && membership.memberId === memberId,
-                  );
-                  return (
-                    <span
-                      className={`${s.assigneeEntry} ${removed ? s.removedAssignee : ""}`}
-                      title={removed ? "No longer belongs to this project team" : member?.name}
-                      key={memberId}
-                    >
-                      <span className={s.avatar}>{member?.initials ?? "?"}</span>
-                      {removed ? <small>Removed</small> : null}
-                    </span>
-                  );
-                })}
+                {task.assignees.map((member) => (
+                  <span className={s.assigneeEntry} title={member.name} key={member.id}>
+                    <span className={s.avatar}>{member.initials}</span>
+                  </span>
+                ))}
               </dd>
             </div>
             <div>
               <dt>{task.timeMode === "deadline" ? "Deadline" : "Duration"}</dt>
-              <dd className={deadlineState === "Overdue" ? s.overdue : ""}>
-                {formatTaskSchedule(task)}
-              </dd>
+              <dd className={task.isOverdue ? s.overdue : ""}>{formatTaskSchedule(task)}</dd>
             </div>
             <div>
               <dt>Timing type</dt>

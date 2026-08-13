@@ -1,6 +1,6 @@
 # TaskFlow Dashboard
 
-TaskFlow is a responsive SaaS-style task and project management application built with Next.js. Authentication and Projects use PostgreSQL; the remaining workspaces still use local persisted data during the incremental backend migration.
+TaskFlow is a responsive SaaS-style task and project management application built with Next.js. Authentication and every primary workspace use PostgreSQL through authenticated server boundaries.
 
 ## Stack
 
@@ -12,6 +12,7 @@ TaskFlow is a responsive SaaS-style task and project management application buil
 - Better Auth email/password authentication and database sessions
 - Zod server input validation
 - Vitest
+- Playwright
 - ESLint and Prettier
 
 ## Routes
@@ -20,7 +21,7 @@ TaskFlow is a responsive SaaS-style task and project management application buil
 - `/tasks` — task CRUD, search, filters, sorting and status changes
 - `/projects` — accessible projects, roles, create/edit/archive/delete
 - `/calendar` — month calendar and agenda
-- `/team` — project teams and general members
+- `/team` — server-backed project teams and shared members
 - `/settings` — local profile and preference UI
 
 ## Development
@@ -71,6 +72,8 @@ Quality checks:
 npm run lint
 npm run format:check
 npm run test
+npm run test:integration
+npm run test:e2e
 npm run build
 ```
 
@@ -80,15 +83,17 @@ Better Auth owns email/password credentials, database sessions and secure cookie
 
 `/projects` is server-backed. Its Server Actions validate with Zod, derive the actor from the session, enforce Owner permissions and write through Prisma. Project creation and its Owner membership share one transaction.
 
-`TeamProvider` hydrates and persists local state, exposes derived active-project data and delegates business mutations to pure operations in `src/lib/taskflow/operations.ts`.
+`/team` reads `ProjectMembership` records from PostgreSQL and uses authenticated Server Actions for changes. Tasks, Calendar, Dashboard and Settings use the same server session boundary and no primary runtime screen depends on `TeamProvider` or localStorage.
+
+Tasks use `Task` and `TaskAssignee`; assignees must be project members. Duration status is derived during reads without hidden render-time writes. Calendar and Dashboard are projections of the same server tasks.
 
 Project access is normalized through `ProjectMembership`:
 
 ```text
-Project -> ProjectMembership -> TeamMember
+Project -> ProjectMembership -> User
 ```
 
-`TeamMember` contains only general profile data. Project role and Owner/Admin/Executor access exist only in `ProjectMembership`.
+`User` contains only general profile data. Project role and Owner/Admin/Executor access exist only in `ProjectMembership`, so one person can hold different access in different projects.
 
 Local data uses `taskflow.state.v4`. The migration reads legacy v2/v3 and individual storage keys, normalizes them once, writes v4 and removes obsolete keys.
 
@@ -111,17 +116,17 @@ Local data uses `taskflow.state.v4`. The migration reads legacy v2/v3 and indivi
 
 ## Current limitations
 
-- Tasks, Dashboard, Calendar, Team and Settings still use `TeamProvider` and localStorage.
-- A newly registered user can use Projects immediately, but local-only workspaces show no connected fixture member until those domains move to PostgreSQL.
-- The selected server project is temporarily stored under `taskflow.server.active-project`; local task selection remains separate.
+- Invitation email delivery needs a production mail provider; development returns an acceptance URL in the UI.
+- Duration status is derived. A future idempotent scheduled worker may persist completed status when external automation requires it.
 - Calendar items are task projections, not a separate event service.
+- Billing tables are prepared, but checkout, webhooks and payment SDKs are intentionally not connected.
 
-## Backend roadmap
+## Production checklist
 
-1. Move ProjectMembership/Team management to PostgreSQL.
-2. Move Tasks and assignees to PostgreSQL.
-3. Derive Calendar and Dashboard from server tasks.
-4. Move Settings, then remove the legacy localStorage migration.
-5. Add an isolated test database and automated E2E suite.
+1. Use managed PostgreSQL with a pooled `DATABASE_URL` and direct `DIRECT_URL`.
+2. Set a unique `BETTER_AUTH_SECRET` and canonical HTTPS `BETTER_AUTH_URL`.
+3. Run `npm run db:deploy`; never use reset commands on shared data.
+4. Configure invitation email delivery and distributed authentication rate limiting.
+5. Run CI, integration tests against a disposable database and Playwright smoke tests.
 
 See [docs/backend-contract.md](docs/backend-contract.md) for the proposed contract.

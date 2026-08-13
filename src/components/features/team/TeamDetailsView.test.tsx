@@ -1,34 +1,50 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { projectMemberships, teamMembers, teamMetrics, teams } from "@/app/main.config";
 import TeamDetailsView from "./TeamDetailsView";
+import type { ServerTeam } from "@/types/server-team";
 
 afterEach(cleanup);
+const team: ServerTeam = {
+  id: "p1",
+  name: "Team",
+  description: "",
+  tone: "purple",
+  startDate: "",
+  endDate: "",
+  status: "active",
+  permission: "executor",
+  role: "Developer",
+  progress: 0,
+  completedTasks: 0,
+  totalTasks: 0,
+  updatedAt: new Date(0).toISOString(),
+  members: [
+    {
+      id: "u1",
+      membershipId: "m1",
+      initials: "EX",
+      name: "Executor",
+      email: "executor@example.com",
+      image: null,
+      jobTitle: "Developer",
+      role: "Developer",
+      permission: "executor",
+    },
+  ],
+};
 
 describe("TeamDetailsView permissions", () => {
   it("hides member management actions from executors", () => {
     render(
       <TeamDetailsView
-        team={teams[0]}
-        members={[teamMembers[2]]}
-        memberships={projectMemberships}
-        metrics={teamMetrics}
-        query=""
-        role="all"
-        isActive
-        canManageMembers={false}
-        memberToRemove={null}
-        memberModal={null}
-        onQueryChange={vi.fn()}
-        onRoleChange={vi.fn()}
+        team={team}
+        pending={false}
         onBack={vi.fn()}
-        onAddMember={vi.fn()}
-        onManageMembers={vi.fn()}
-        onEditMember={vi.fn()}
-        onRequestRemove={vi.fn()}
-        onCancelRemove={vi.fn()}
-        onConfirmRemove={vi.fn()}
+        onAdd={vi.fn()}
+        onEdit={vi.fn()}
+        onRemove={vi.fn()}
+        onTransfer={vi.fn()}
       />,
     );
     expect(screen.queryByRole("button", { name: "Add Member" })).toBeNull();

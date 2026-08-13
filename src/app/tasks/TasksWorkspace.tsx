@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import MetricsGrid from "@/components/layout/Workspace/MetricsGrid/MetricsGrid";
@@ -8,28 +8,26 @@ import TaskFormModal from "@/components/features/tasks/TaskFormModal/TaskFormMod
 import TaskDetailsModal from "@/components/features/tasks/TaskDetailsModal/TaskDetailsModal";
 import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
 import ConfirmModal from "@/components/ui/ConfirmModal/ConfirmModal";
-import { EmptyState } from "@/components/ui/WorkspaceState/WorkspaceState";
+import { EmptyState, InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 import {
+  default as TaskStatusBadge,
   taskStatusClassNames,
   taskStatusTextColors,
 } from "@/components/features/tasks/TaskStatusBadge/TaskStatusBadge";
-import { useTeam } from "@/components/providers/TeamProvider";
-import { taskflowPermissions } from "@/lib/permissions/taskflow-permissions";
+import { createTaskMetrics, formatTaskSchedule, getTaskSortDateTime } from "@/lib/tasks/task-utils";
 import {
-  createTaskMetrics,
-  formatTaskSchedule,
-  getEffectiveTaskStatus,
-  getTaskDeadlineState,
-  getTaskDisplayStatus,
-  getTaskSortDateTime,
-} from "@/lib/tasks/task-utils";
-import type { TaskDraft, TaskPriority, TaskRecord, TaskStatus } from "@/types/taskflow";
+  createTaskAction,
+  deleteTaskAction,
+  updateTaskAction,
+  updateTaskStatusAction,
+} from "@/server/actions/task-actions";
+import type { TaskPriority, TaskStatus } from "@/types/taskflow";
+import type { ServerTask, ServerTaskDraft, ServerTaskProject } from "@/types/server-task";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
 type StatusFilter = "All" | TaskStatus | "Due Today" | "Overdue";
 type SortOption = "recent" | "due" | "name";
-
 const taskStatusOptions = ["To Do", "In Progress", "Completed", "Blocked"].map((value) => ({
   value,
   label: value,
@@ -48,40 +46,27 @@ const sortOptions = [
   { value: "due", label: "Due date" },
   { value: "name", label: "Task name" },
 ];
-
 const priorityClass: Record<TaskPriority, string> = {
   Low: s.priorityLow,
   Medium: s.priorityMedium,
   High: s.priorityHigh,
 };
 
-interface TasksWorkspaceProps {
-  initialQuery?: string;
-  initialStatus?: string;
-  initialProject?: string;
-}
-
 export default function TasksWorkspace({
+  initialTasks,
+  projects,
+  currentUserId,
   initialQuery = "",
   initialStatus = "All",
   initialProject = "All",
-}: TasksWorkspaceProps) {
-  const {
-    activeProject,
-    projects,
-    tasks,
-    createTask,
-    updateTask,
-    removeTask,
-    resetTasks: resetTaskData,
-    activePermission,
-    currentMember,
-  } = useTeam();
-  const canCreateTask = taskflowPermissions.canCreateTask(activePermission);
-  const teamProjects = useMemo(
-    () => projects.filter((project) => project.id === activeProject.id),
-    [activeProject.id, projects],
-  );
+}: {
+  initialTasks: ServerTask[];
+  projects: ServerTaskProject[];
+  currentUserId: string;
+  initialQuery?: string;
+  initialStatus?: string;
+  initialProject?: string;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const allowedStatuses: StatusFilter[] = [
@@ -98,120 +83,85 @@ export default function TasksWorkspace({
       ? (initialStatus as StatusFilter)
       : "All",
   );
-  const allowedProjects = ["All", ...teamProjects.map((project) => project.name)];
   const [projectFilter, setProjectFilter] = useState(
-    allowedProjects.includes(initialProject) ? initialProject : "All",
+    projects.some(({ id }) => id === initialProject) ? initialProject : "All",
   );
   const [sort, setSort] = useState<SortOption>("recent");
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingDraft, setEditingDraft] = useState<TaskDraft | undefined>();
-  const [viewingTask, setViewingTask] = useState<TaskRecord | null>(null);
-  const [taskToDelete, setTaskToDelete] = useState<TaskRecord | null>(null);
-  const [operationError, setOperationError] = useState("");
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const [editing, setEditing] = useState<ServerTask | "new" | null>(null);
+  const [viewing, setViewing] = useState<ServerTask | null>(null);
+  const [deleting, setDeleting] = useState<ServerTask | null>(null);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
 
   const visibleTasks = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return tasks
-      .filter((task) => task.projectId === activeProject.id)
-      .filter((task) => {
-        const matchesQuery =
-          !normalizedQuery ||
-          [task.title, task.description, task.project, task.assignees.join(" ")].some((value) =>
-            value.toLowerCase().includes(normalizedQuery),
-          );
-        const displayStatus = getTaskDisplayStatus(task, new Date(now));
-        const effectiveStatus = getEffectiveTaskStatus(task, new Date(now));
-        const matchesStatus =
+    const normalized = query.trim().toLowerCase();
+    return initialTasks
+      .filter(
+        (task) =>
+          !normalized ||
+          [
+            task.title,
+            task.description,
+            task.project,
+            ...task.assignees.map(({ name }) => name),
+          ].some((value) => value.toLowerCase().includes(normalized)),
+      )
+      .filter(
+        (task) =>
           statusFilter === "All" ||
-          effectiveStatus === statusFilter ||
-          displayStatus === statusFilter;
-        const matchesProject =
-          projectFilter === "All" ||
-          projects.find((project) => project.id === task.projectId)?.name === projectFilter;
-        return matchesQuery && matchesStatus && matchesProject;
-      })
-      .sort((first, second) => {
-        if (sort === "name") return first.title.localeCompare(second.title);
-        if (sort === "due")
-          return getTaskSortDateTime(first).localeCompare(getTaskSortDateTime(second));
-        return second.updatedAt.localeCompare(first.updatedAt);
-      });
-  }, [activeProject.id, now, projectFilter, projects, query, sort, statusFilter, tasks]);
-
-  function openCreateForm() {
-    setEditingId(null);
-    setEditingDraft(undefined);
-    setIsFormOpen(true);
+          task.effectiveStatus === statusFilter ||
+          task.displayStatus === statusFilter,
+      )
+      .filter((task) => projectFilter === "All" || task.projectId === projectFilter)
+      .sort((a, b) =>
+        sort === "name"
+          ? a.title.localeCompare(b.title)
+          : sort === "due"
+            ? getTaskSortDateTime(a).localeCompare(getTaskSortDateTime(b))
+            : b.updatedAt.localeCompare(a.updatedAt),
+      );
+  }, [initialTasks, projectFilter, query, sort, statusFilter]);
+  const projectFor = (task: ServerTask) => projects.find(({ id }) => id === task.projectId);
+  const canCreate = projects.some(({ permission }) => permission !== "executor");
+  const canEdit = (task: ServerTask) =>
+    projectFor(task)?.permission !== "executor" || task.assigneeIds.includes(currentUserId);
+  const canDelete = (task: ServerTask) => projectFor(task)?.permission !== "executor";
+  const draft = (task: ServerTask): ServerTaskDraft => ({
+    projectId: task.projectId,
+    assigneeIds: task.assigneeIds,
+    title: task.title,
+    description: task.description,
+    status: task.effectiveStatus,
+    priority: task.priority,
+    timeMode: task.timeMode,
+    dueDate: task.dueDate,
+    dueTime: task.dueTime,
+    startDate: task.startDate,
+    startTime: task.startTime,
+    endDate: task.endDate,
+    endTime: task.endTime,
+    calendarTone: task.calendarTone,
+  });
+  function run(
+    operation: () => Promise<{ success: boolean; error?: { message: string } }>,
+    complete: () => void,
+  ) {
+    setError("");
+    startTransition(async () => {
+      const result = await operation();
+      if (!result.success) return setError(result.error?.message ?? "Task operation failed.");
+      complete();
+      router.refresh();
+    });
   }
-
-  function openEditForm(task: TaskRecord) {
-    const { id, createdAt, updatedAt, ...taskDraft } = task;
-    void id;
-    void createdAt;
-    void updatedAt;
-    setEditingId(task.id);
-    setEditingDraft({ ...taskDraft, status: getEffectiveTaskStatus(task) });
-    setIsFormOpen(true);
-  }
-
-  function editViewedTask() {
-    if (!viewingTask) return;
-    const task = viewingTask;
-    setViewingTask(null);
-    openEditForm(task);
-  }
-
-  function closeForm() {
-    setIsFormOpen(false);
-    setEditingId(null);
-    setEditingDraft(undefined);
-  }
-
-  function submitTask(cleanDraft: TaskDraft) {
-    const result = editingId === null ? createTask(cleanDraft) : updateTask(editingId, cleanDraft);
-    if (!result.ok) return setOperationError(result.message);
-    setOperationError("");
-    closeForm();
-  }
-
-  function changeTaskStatus(task: TaskRecord, status: TaskStatus) {
-    const { id, createdAt, updatedAt, ...taskDraft } = task;
-    void createdAt;
-    void updatedAt;
-    const result = updateTask(id, { ...taskDraft, status });
-    if (!result.ok) setOperationError(result.message);
-  }
-
-  function deleteTask(task: TaskRecord) {
-    const result = removeTask(task.id);
-    if (!result.ok) return setOperationError(result.message);
-    setTaskToDelete(null);
-  }
-
-  function resetTasks() {
-    if (!window.confirm("Restore the original demo tasks?")) return;
-    resetTaskData();
-    setQuery("");
-    setStatusFilter("All");
-    setProjectFilter("All");
-  }
-
   function filterByMetric(label: string) {
-    const nextStatus: StatusFilter =
-      label === "All Tasks" ? "All" : label === "Overdue" ? "Overdue" : (label as StatusFilter);
-    setStatusFilter(nextStatus);
+    const next = label === "All Tasks" ? "All" : (label as StatusFilter);
+    setStatusFilter(next);
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
     if (projectFilter !== "All") params.set("project", projectFilter);
-    params.set("status", nextStatus);
-    router.replace(`/tasks?${params.toString()}`);
+    params.set("status", next);
+    router.replace(`/tasks?${params}`);
   }
 
   return (
@@ -219,20 +169,20 @@ export default function TasksWorkspace({
       <PageHeader
         title="Tasks"
         description="Plan, prioritize and track everything your team is working on."
-        actionLabel={canCreateTask ? "Create Task" : undefined}
-        onAction={canCreateTask ? openCreateForm : undefined}
+        actionLabel={canCreate ? "Create Task" : undefined}
+        onAction={canCreate ? () => setEditing("new") : undefined}
       />
-
       <MetricsGrid
         metrics={createTaskMetrics(
-          tasks.filter((task) => task.projectId === activeProject.id),
-          new Date(now),
+          projectFilter === "All"
+            ? initialTasks
+            : initialTasks.filter(({ projectId }) => projectId === projectFilter),
         )}
         label="Task statistics"
         onMetricClick={(metric) => filterByMetric(metric.label)}
       />
-
-      <section className={`${ui.card} ${s.taskPanel}`}>
+      <InlineError message={error} />
+      <section className={`${ui.card} ${s.taskPanel}`} aria-busy={pending}>
         <div className={ui.toolbar}>
           <label className={ui.searchControl}>
             <span className={s.visuallyHidden}>Search tasks</span>
@@ -243,7 +193,6 @@ export default function TasksWorkspace({
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-
           <div className={ui.filterGroup}>
             <CustomSelect
               value={statusFilter}
@@ -255,7 +204,7 @@ export default function TasksWorkspace({
               value={projectFilter}
               options={[
                 { value: "All", label: "All projects" },
-                ...teamProjects.map((project) => ({ value: project.name, label: project.name })),
+                ...projects.map(({ id, name }) => ({ value: id, label: name })),
               ]}
               onChange={setProjectFilter}
               ariaLabel="Filter by project"
@@ -266,15 +215,9 @@ export default function TasksWorkspace({
               onChange={(value) => setSort(value as SortOption)}
               ariaLabel="Sort tasks"
             />
-            <button className={ui.emptyButton} type="button" onClick={resetTasks}>
-              Reset demo
-            </button>
           </div>
         </div>
-
-        <div className={s.resultSummary}>
-          {visibleTasks.length} tasks in {activeProject.name}
-        </div>
+        <div className={s.resultSummary}>{visibleTasks.length} tasks</div>
         <div className={s.tableHeader} aria-hidden="true">
           <span>Task</span>
           <span>Project</span>
@@ -283,141 +226,151 @@ export default function TasksWorkspace({
           <span>Timing</span>
           <span>Actions</span>
         </div>
-
         <div className={s.taskList}>
-          {visibleTasks.map((task) => {
-            const isCurrentMemberAssigned = Boolean(
-              currentMember && task.assigneeIds.includes(currentMember.id),
-            );
-            const canEditTask = taskflowPermissions.canEditTask(
-              activePermission,
-              isCurrentMemberAssigned,
-            );
-            const canDeleteTask = taskflowPermissions.canDeleteTask(activePermission);
-            const displayStatus = getTaskDisplayStatus(task, new Date(now));
-            const effectiveStatus = getEffectiveTaskStatus(task, new Date(now));
-            const deadlineState = getTaskDeadlineState(task, new Date(now));
-            return (
-              <article
-                className={s.taskRow}
-                key={task.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setViewingTask(task)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    setViewingTask(task);
-                  }
-                }}
-              >
-                <div className={s.taskMain}>
-                  <div>
-                    <h2>{task.title}</h2>
-                    <p>{task.description}</p>
-                  </div>
+          {visibleTasks.map((task) => (
+            <article
+              className={s.taskRow}
+              key={task.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => setViewing(task)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setViewing(task);
+                }
+              }}
+            >
+              <div className={s.taskMain}>
+                <div>
+                  <h2>{task.title}</h2>
+                  <p>{task.description}</p>
                 </div>
-                <p className={s.project}>
-                  {task.project}
-                  <span className={`${s.priority} ${priorityClass[task.priority]}`}>
-                    {task.priority}
-                  </span>
-                </p>
-                <div className={s.statusControl}>
+              </div>
+              <p className={s.project}>
+                {task.project}
+                <span className={`${s.priority} ${priorityClass[task.priority]}`}>
+                  {task.priority}
+                </span>
+              </p>
+              <div className={s.statusControl} onClick={(event) => event.stopPropagation()}>
+                {canEdit(task) ? (
                   <CustomSelect
-                    className={`${taskStatusClassNames[effectiveStatus]} ${s.statusSelect}`}
-                    value={effectiveStatus}
+                    className={`${taskStatusClassNames[task.effectiveStatus]} ${s.statusSelect}`}
+                    value={task.effectiveStatus}
                     options={taskStatusOptions}
-                    onChange={(value) => changeTaskStatus(task, value as TaskStatus)}
+                    onChange={(value) =>
+                      run(
+                        () => updateTaskStatusAction(task.id, value as TaskStatus),
+                        () => {},
+                      )
+                    }
                     ariaLabel={`Change status for ${task.title}`}
                     compact
-                    color={taskStatusTextColors[effectiveStatus]}
+                    color={taskStatusTextColors[task.effectiveStatus]}
                   />
-                  {displayStatus === "Due Today" || displayStatus === "Overdue" ? (
-                    <span
-                      className={`${s.deadlineBadge} ${displayStatus === "Overdue" ? s.deadlineOverdue : ""}`}
-                    >
-                      {displayStatus}
-                    </span>
-                  ) : null}
-                </div>
-                <div className={s.assigneeStack} aria-label={task.assignees.join(", ")}>
-                  {task.assignees.slice(0, 3).map((assignee, index) => (
-                    <span
-                      className={`${ui.avatar} ${s.assignee}`}
-                      style={{ zIndex: 3 - index }}
-                      key={assignee}
-                    >
-                      {assignee}
-                    </span>
-                  ))}
-                  {task.assignees.length > 3 ? (
-                    <span className={`${ui.avatar} ${s.assignee}`}>
-                      +{task.assignees.length - 3}
-                    </span>
-                  ) : null}
-                </div>
-                <time
-                  className={`${s.dueDate} ${deadlineState === "Overdue" ? s.overdueDate : ""}`}
-                  dateTime={getTaskSortDateTime(task)}
-                >
-                  {formatTaskSchedule(task)}
-                </time>
-                <div className={s.rowActions} onClick={(event) => event.stopPropagation()}>
-                  {canEditTask ? (
-                    <button type="button" onClick={() => openEditForm(task)}>
-                      Edit
-                    </button>
-                  ) : null}
-                  {canDeleteTask ? (
-                    <button
-                      className={s.deleteButton}
-                      type="button"
-                      onClick={() => setTaskToDelete(task)}
-                    >
-                      Delete
-                    </button>
-                  ) : null}
-                </div>
-              </article>
-            );
-          })}
-          {visibleTasks.length === 0 ? (
+                ) : (
+                  <TaskStatusBadge status={task.effectiveStatus} />
+                )}
+                {task.displayStatus === "Due Today" || task.displayStatus === "Overdue" ? (
+                  <span className={`${s.deadlineBadge} ${task.isOverdue ? s.deadlineOverdue : ""}`}>
+                    {task.displayStatus}
+                  </span>
+                ) : null}
+              </div>
+              <div
+                className={s.assigneeStack}
+                aria-label={task.assignees.map(({ name }) => name).join(", ")}
+              >
+                {task.assignees.slice(0, 3).map((member, index) => (
+                  <span
+                    className={`${ui.avatar} ${s.assignee}`}
+                    style={{ zIndex: 3 - index }}
+                    key={member.id}
+                  >
+                    {member.initials}
+                  </span>
+                ))}
+                {task.assignees.length > 3 ? (
+                  <span className={`${ui.avatar} ${s.assignee}`}>+{task.assignees.length - 3}</span>
+                ) : null}
+              </div>
+              <time
+                className={`${s.dueDate} ${task.isOverdue ? s.overdueDate : ""}`}
+                dateTime={getTaskSortDateTime(task)}
+              >
+                {formatTaskSchedule(task)}
+              </time>
+              <div className={s.rowActions} onClick={(event) => event.stopPropagation()}>
+                {canEdit(task) ? (
+                  <button type="button" onClick={() => setEditing(task)}>
+                    Edit
+                  </button>
+                ) : null}
+                {canDelete(task) ? (
+                  <button
+                    className={s.deleteButton}
+                    type="button"
+                    onClick={() => setDeleting(task)}
+                  >
+                    Delete
+                  </button>
+                ) : null}
+              </div>
+            </article>
+          ))}
+          {!visibleTasks.length ? (
             <EmptyState
               title="No tasks found"
               description="Change your filters or create a new task."
-              actionLabel={canCreateTask ? "Create task" : undefined}
-              onAction={canCreateTask ? openCreateForm : undefined}
+              actionLabel={canCreate ? "Create task" : undefined}
+              onAction={canCreate ? () => setEditing("new") : undefined}
             />
           ) : null}
         </div>
       </section>
-
-      {isFormOpen ? (
+      {editing ? (
         <TaskFormModal
           isOpen
-          projects={teamProjects}
-          initialValue={editingDraft}
-          mode={editingId === null ? "create" : "edit"}
-          onClose={closeForm}
-          onSubmit={submitTask}
-          operationError={operationError}
+          projects={projects.filter(
+            ({ permission }) => permission !== "executor" || editing !== "new",
+          )}
+          initialValue={editing === "new" ? undefined : draft(editing)}
+          mode={editing === "new" ? "create" : "edit"}
+          onClose={() => setEditing(null)}
+          onSubmit={(value) =>
+            run(
+              () =>
+                editing === "new" ? createTaskAction(value) : updateTaskAction(editing.id, value),
+              () => setEditing(null),
+            )
+          }
+          operationError={error}
         />
       ) : null}
-      {viewingTask ? (
+      {viewing ? (
         <TaskDetailsModal
-          task={viewingTask}
-          onClose={() => setViewingTask(null)}
-          onEdit={editViewedTask}
+          task={viewing}
+          canEdit={canEdit(viewing)}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            setEditing(viewing);
+            setViewing(null);
+          }}
         />
       ) : null}
-      {taskToDelete ? (
+      {deleting ? (
         <ConfirmModal
           title="Delete task?"
-          description={`“${taskToDelete.title}” will be permanently removed. This action cannot be undone.`}
+          description={`“${deleting.title}” will be permanently removed.`}
           confirmLabel="Delete task"
-          onCancel={() => setTaskToDelete(null)}
-          onConfirm={() => deleteTask(taskToDelete)}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() =>
+            run(
+              () => deleteTaskAction(deleting.id),
+              () => setDeleting(null),
+            )
+          }
         />
       ) : null}
     </main>

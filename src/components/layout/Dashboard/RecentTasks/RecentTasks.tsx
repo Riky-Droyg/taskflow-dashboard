@@ -6,7 +6,7 @@ import type { RecentTask } from "@/types/taskflow";
 
 interface RecentTasksProps {
   tasks: RecentTask[];
-  onTaskClick?: (id: number) => void;
+  onTaskClick?: (id: string | number) => void;
 }
 
 function RecentTasks({ tasks, onTaskClick }: RecentTasksProps) {

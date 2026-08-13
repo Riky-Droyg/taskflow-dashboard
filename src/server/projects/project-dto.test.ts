@@ -17,10 +17,17 @@ describe("project DTO", () => {
         updatedAt: new Date("2026-08-13T10:00:00Z"),
         memberships: [
           {
+            id: "m1",
             userId: "u1",
             role: "Designer",
             permission: ProjectPermission.ADMIN,
-            user: { id: "u1", name: "Test User" },
+            user: {
+              id: "u1",
+              name: "Test User",
+              email: "test@example.com",
+              image: null,
+              jobTitle: "Designer",
+            },
           },
         ],
         tasks: [{ status: TaskStatus.COMPLETED }, { status: TaskStatus.TODO }],

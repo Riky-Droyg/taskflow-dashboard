@@ -9,5 +9,6 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    exclude: ["**/*.integration.test.ts", "e2e/**", "node_modules/**"],
   },
 });

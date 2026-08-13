@@ -74,6 +74,7 @@ model User {
   subscription    Subscription?
   sessions        Session[]
   accounts        Account[]
+  sentInvitations ProjectInvitation[] @relation("InvitationSender")
 
   @@index([name])
 }
@@ -138,6 +139,7 @@ model Project {
   createdBy       User                @relation("ProjectCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   memberships     ProjectMembership[]
   tasks           Task[]
+  invitations     ProjectInvitation[]
 
   @@index([createdByUserId])
   @@index([status])
@@ -158,6 +160,25 @@ model ProjectMembership {
   @@unique([projectId, userId])
   @@index([userId])
   @@index([projectId, permission])
+}
+
+model ProjectInvitation {
+  id              String            @id @default(cuid())
+  projectId       String
+  email           String
+  role            String
+  permission      ProjectPermission @default(EXECUTOR)
+  tokenHash       String            @unique
+  invitedByUserId String
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  project         Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invitedBy       User              @relation("InvitationSender", fields: [invitedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, email])
+  @@index([email, expiresAt])
 }
 
 model Task {

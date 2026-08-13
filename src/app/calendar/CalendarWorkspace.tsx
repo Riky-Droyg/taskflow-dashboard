@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import TaskDetailsModal from "@/components/features/tasks/TaskDetailsModal/TaskDetailsModal";
 import TaskFormModal, {
@@ -12,11 +13,10 @@ import {
   formatSelectedDate,
   toDateKey,
 } from "@/lib/calendar/calendar-utils";
-import { getEffectiveTaskStatus } from "@/lib/tasks/task-utils";
-import type { CalendarTone, TaskDraft, TaskRecord } from "@/types/taskflow";
-import { useTeam } from "@/components/providers/TeamProvider";
-import { taskflowPermissions } from "@/lib/permissions/taskflow-permissions";
-import { EmptyState } from "@/components/ui/WorkspaceState/WorkspaceState";
+import { createTaskAction, updateTaskAction } from "@/server/actions/task-actions";
+import type { CalendarTone } from "@/types/taskflow";
+import type { ServerTask, ServerTaskDraft, ServerTaskProject } from "@/types/server-task";
+import { EmptyState, InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
@@ -28,24 +28,20 @@ type CalendarItem = {
   startTime: string;
   endTime?: string;
   tone: CalendarTone;
-  task: TaskRecord;
+  task: ServerTask;
   marker: "Deadline" | "Start" | "End";
 };
 
-export default function CalendarWorkspace() {
-  const {
-    activeProject,
-    projects,
-    tasks,
-    activePermission,
-    createTask: addTask,
-    updateTask: saveTask,
-  } = useTeam();
-  const canCreateTask = taskflowPermissions.canCreateTask(activePermission);
-  const teamProjects = useMemo(
-    () => projects.filter((project) => project.id === activeProject.id),
-    [activeProject.id, projects],
-  );
+export default function CalendarWorkspace({
+  tasks,
+  projects,
+  currentUserId,
+}: {
+  tasks: ServerTask[];
+  projects: ServerTaskProject[];
+  currentUserId: string;
+}) {
+  const router = useRouter();
   const today = useMemo(() => new Date(), []);
   const todayKey = toDateKey(today);
   const [currentMonth, setCurrentMonth] = useState(
@@ -53,27 +49,23 @@ export default function CalendarWorkspace() {
   );
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [showAll, setShowAll] = useState(false);
-  const [isCreatingTask, setIsCreatingTask] = useState(false);
-  const [viewingTask, setViewingTask] = useState<TaskRecord | null>(null);
-  const [editingTask, setEditingTask] = useState<TaskRecord | null>(null);
-  const [clock, setClock] = useState(() => Date.now());
-  const [operationError, setOperationError] = useState("");
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const cells = useMemo(() => createCalendarGrid(currentMonth, today), [currentMonth, today]);
+  const [creating, setCreating] = useState(false);
+  const [viewing, setViewing] = useState<ServerTask | null>(null);
+  const [editing, setEditing] = useState<ServerTask | null>(null);
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+  const canCreate = projects.some(({ permission }) => permission !== "executor");
+  const canEdit = (task: ServerTask) =>
+    projects.find(({ id }) => id === task.projectId)?.permission !== "executor" ||
+    task.assigneeIds.includes(currentUserId);
   const items = useMemo<CalendarItem[]>(
     () =>
       tasks
-        .filter((task) => task.projectId === activeProject.id)
         .flatMap<CalendarItem>((task): CalendarItem[] =>
           task.timeMode === "deadline"
             ? [
                 {
-                  key: `task-${task.id}-deadline`,
+                  key: `${task.id}-deadline`,
                   title: task.title,
                   subtitle: `${task.project} · Deadline`,
                   date: task.dueDate,
@@ -85,9 +77,9 @@ export default function CalendarWorkspace() {
               ]
             : [
                 {
-                  key: `task-${task.id}-start`,
+                  key: `${task.id}-start`,
                   title: task.title,
-                  subtitle: `${task.project} · Start · ${getEffectiveTaskStatus(task, new Date(clock))}`,
+                  subtitle: `${task.project} · Start · ${task.effectiveStatus}`,
                   date: task.startDate,
                   startTime: task.startTime,
                   endTime: task.endDate === task.startDate ? task.endTime : undefined,
@@ -96,7 +88,7 @@ export default function CalendarWorkspace() {
                   marker: "Start" as const,
                 },
                 {
-                  key: `task-${task.id}-end`,
+                  key: `${task.id}-end`,
                   title: task.title,
                   subtitle: `${task.project} · End`,
                   date: task.endDate,
@@ -107,27 +99,52 @@ export default function CalendarWorkspace() {
                 },
               ],
         )
-        .sort((first, second) =>
-          `${first.date}T${first.startTime}`.localeCompare(`${second.date}T${second.startTime}`),
-        ),
-    [activeProject.id, clock, tasks],
+        .filter(({ date }) => date)
+        .sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`)),
+    [tasks],
   );
-
+  const cells = useMemo(() => createCalendarGrid(currentMonth, today), [currentMonth, today]);
   const monthPrefix = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, "0")}`;
-  const monthItems = items.filter((item) => item.date.startsWith(monthPrefix));
-  const agendaItems = showAll ? monthItems : items.filter((item) => item.date === selectedDate);
+  const monthItems = items.filter(({ date }) => date.startsWith(monthPrefix));
+  const agendaItems = showAll ? monthItems : items.filter(({ date }) => date === selectedDate);
   const monthLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(
     currentMonth,
   );
-  const createDraft: TaskDraft = {
+  const createDraft: ServerTaskDraft = {
     ...emptyTaskDraft,
-    projectId: activeProject.id,
-    project: teamProjects[0]?.name ?? "",
+    projectId: projects.find(({ permission }) => permission !== "executor")?.id ?? "",
     dueDate: selectedDate,
     startDate: selectedDate,
     endDate: selectedDate,
   };
-
+  const editDraft = (task: ServerTask): ServerTaskDraft => ({
+    projectId: task.projectId,
+    assigneeIds: task.assigneeIds,
+    title: task.title,
+    description: task.description,
+    status: task.effectiveStatus,
+    priority: task.priority,
+    timeMode: task.timeMode,
+    dueDate: task.dueDate,
+    dueTime: task.dueTime,
+    startDate: task.startDate,
+    startTime: task.startTime,
+    endDate: task.endDate,
+    endTime: task.endTime,
+    calendarTone: task.calendarTone,
+  });
+  function run(
+    operation: () => Promise<{ success: boolean; error?: { message: string } }>,
+    done: () => void,
+  ) {
+    setError("");
+    startTransition(async () => {
+      const result = await operation();
+      if (!result.success) return setError(result.error?.message ?? "Task operation failed.");
+      done();
+      router.refresh();
+    });
+  }
   function changeMonth(offset: number) {
     const next = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + offset, 1);
     setCurrentMonth(next);
@@ -135,57 +152,35 @@ export default function CalendarWorkspace() {
     setShowAll(false);
   }
 
-  function goToToday() {
-    setCurrentMonth(new Date(today.getFullYear(), today.getMonth(), 1));
-    setSelectedDate(todayKey);
-    setShowAll(false);
-  }
-
-  function openCreateTask(date = selectedDate) {
-    if (!canCreateTask) return;
-    setSelectedDate(date);
-    setIsCreatingTask(true);
-  }
-
-  function createTask(draft: TaskDraft) {
-    const result = addTask(draft);
-    if (!result.ok) return setOperationError(result.message);
-    setOperationError("");
-    setCurrentMonth(
-      new Date(`${draft.timeMode === "deadline" ? draft.dueDate : draft.startDate}T12:00:00`),
-    );
-    setSelectedDate(draft.timeMode === "deadline" ? draft.dueDate : draft.startDate);
-    setIsCreatingTask(false);
-  }
-
-  function updateTask(draft: TaskDraft) {
-    if (!editingTask) return;
-    const result = saveTask(editingTask.id, draft);
-    if (!result.ok) return setOperationError(result.message);
-    setOperationError("");
-    setEditingTask(null);
-  }
-
   return (
     <main className={ui.page}>
       <PageHeader
         title="Calendar"
         description="See task deadlines and scheduled work in one place."
-        actionLabel={canCreateTask ? "Create Task" : undefined}
-        onAction={canCreateTask ? () => openCreateTask() : undefined}
+        actionLabel={canCreate ? "Create Task" : undefined}
+        onAction={canCreate ? () => setCreating(true) : undefined}
       />
-      <div className={s.calendarLayout}>
+      <InlineError message={error} />
+      <div className={s.calendarLayout} aria-busy={pending}>
         <section className={`${ui.card} ${s.calendarCard}`}>
           <header className={s.calendarHeader}>
             <div>
               <h2>{monthLabel}</h2>
-              <p>{monthItems.length} scheduled tasks</p>
+              <p>{monthItems.length} task markers</p>
             </div>
             <div className={s.calendarActions}>
               <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
                 ‹
               </button>
-              <button className={s.todayButton} type="button" onClick={goToToday}>
+              <button
+                className={s.todayButton}
+                type="button"
+                onClick={() => {
+                  setCurrentMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+                  setSelectedDate(todayKey);
+                  setShowAll(false);
+                }}
+              >
                 Today
               </button>
               <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">
@@ -200,7 +195,7 @@ export default function CalendarWorkspace() {
           </div>
           <div className={s.calendarGrid}>
             {cells.map((cell) => {
-              const dayItems = items.filter((item) => item.date === cell.date);
+              const dayItems = items.filter(({ date }) => date === cell.date);
               return (
                 <div
                   className={`${s.dayCell} ${!cell.isCurrentMonth ? s.mutedDay : ""} ${cell.isToday ? s.today : ""} ${selectedDate === cell.date ? s.selectedDay : ""}`}
@@ -208,18 +203,18 @@ export default function CalendarWorkspace() {
                     setSelectedDate(cell.date);
                     setShowAll(false);
                   }}
-                  onDoubleClick={() => openCreateTask(cell.date)}
+                  onDoubleClick={() => {
+                    if (canCreate) {
+                      setSelectedDate(cell.date);
+                      setCreating(true);
+                    }
+                  }}
                   key={cell.date}
                 >
                   <button
                     className={s.dayNumber}
                     type="button"
                     aria-label={`${formatSelectedDate(cell.date)}, ${dayItems.length} task markers`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setSelectedDate(cell.date);
-                      setShowAll(false);
-                    }}
                   >
                     {cell.dayNumber}
                   </button>
@@ -231,7 +226,7 @@ export default function CalendarWorkspace() {
                         title={`${item.marker} ${item.startTime} ${item.title}`}
                         onClick={(event) => {
                           event.stopPropagation();
-                          setViewingTask(item.task);
+                          setViewing(item.task);
                         }}
                         key={item.key}
                       >
@@ -260,21 +255,23 @@ export default function CalendarWorkspace() {
                 {showAll ? monthLabel : formatSelectedDate(selectedDate)}
               </p>
             </div>
-            <button
-              className={s.addDayButton}
-              type="button"
-              onClick={() => openCreateTask(selectedDate)}
-              aria-label="Create task for selected date"
-            >
-              ＋
-            </button>
+            {canCreate ? (
+              <button
+                className={s.addDayButton}
+                type="button"
+                onClick={() => setCreating(true)}
+                aria-label="Create task for selected date"
+              >
+                ＋
+              </button>
+            ) : null}
           </div>
           <div className={s.eventList}>
             {agendaItems.map((item) => (
               <button
                 className={s.eventItem}
                 type="button"
-                onClick={() => setViewingTask(item.task)}
+                onClick={() => setViewing(item.task)}
                 key={item.key}
               >
                 <time dateTime={`${item.date}T${item.startTime}`}>
@@ -294,12 +291,12 @@ export default function CalendarWorkspace() {
                 </span>
               </button>
             ))}
-            {agendaItems.length === 0 ? (
+            {!agendaItems.length ? (
               <EmptyState
                 title="No tasks scheduled"
                 description="Create a task or choose another date."
-                actionLabel={canCreateTask ? "Create task" : undefined}
-                onAction={canCreateTask ? () => openCreateTask(selectedDate) : undefined}
+                actionLabel={canCreate ? "Create task" : undefined}
+                onAction={canCreate ? () => setCreating(true) : undefined}
               />
             ) : null}
           </div>
@@ -312,41 +309,46 @@ export default function CalendarWorkspace() {
           </button>
         </aside>
       </div>
-      {isCreatingTask ? (
+      {creating ? (
         <TaskFormModal
           isOpen
-          projects={teamProjects}
+          projects={projects.filter(({ permission }) => permission !== "executor")}
           initialValue={createDraft}
-          onClose={() => setIsCreatingTask(false)}
-          onSubmit={createTask}
-          operationError={operationError}
+          onClose={() => setCreating(false)}
+          onSubmit={(draft) =>
+            run(
+              () => createTaskAction(draft),
+              () => setCreating(false),
+            )
+          }
+          operationError={error}
         />
       ) : null}
-      {viewingTask ? (
+      {viewing ? (
         <TaskDetailsModal
-          task={viewingTask}
-          onClose={() => setViewingTask(null)}
+          task={viewing}
+          canEdit={canEdit(viewing)}
+          onClose={() => setViewing(null)}
           onEdit={() => {
-            setEditingTask(viewingTask);
-            setViewingTask(null);
+            setEditing(viewing);
+            setViewing(null);
           }}
         />
       ) : null}
-      {editingTask ? (
+      {editing ? (
         <TaskFormModal
           isOpen
-          projects={teamProjects}
+          projects={projects}
           mode="edit"
-          initialValue={(() => {
-            const { id, createdAt, updatedAt, ...draft } = editingTask;
-            void id;
-            void createdAt;
-            void updatedAt;
-            return { ...draft, status: getEffectiveTaskStatus(editingTask) };
-          })()}
-          onClose={() => setEditingTask(null)}
-          onSubmit={updateTask}
-          operationError={operationError}
+          initialValue={editDraft(editing)}
+          onClose={() => setEditing(null)}
+          onSubmit={(draft) =>
+            run(
+              () => updateTaskAction(editing.id, draft),
+              () => setEditing(null),
+            )
+          }
+          operationError={error}
         />
       ) : null}
     </main>

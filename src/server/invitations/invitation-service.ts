@@ -1,0 +1,77 @@
+import { randomBytes } from "node:crypto";
+import { ProjectPermission } from "@/generated/prisma/client";
+import { prisma } from "@/server/db/prisma";
+import { MembershipDomainError, assertCanAddMember } from "@/server/memberships/membership-service";
+import { hashInvitationToken, normalizeInvitationEmail } from "./invitation-token";
+
+export async function createProjectInvitation(
+  actorUserId: string,
+  projectId: string,
+  input: { email: string; role: string; permission: ProjectPermission },
+) {
+  const actor = await prisma.projectMembership.findUnique({
+    where: { projectId_userId: { projectId, userId: actorUserId } },
+  });
+  if (!actor)
+    throw new MembershipDomainError("FORBIDDEN", "You do not have access to this project.");
+  assertCanAddMember(actor, input.permission);
+  const email = normalizeInvitationEmail(input.email);
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+    select: { memberships: { where: { projectId }, select: { id: true } } },
+  });
+  if (existingUser?.memberships.length)
+    throw new MembershipDomainError("CONFLICT", "This user is already a project member.");
+  const pending = await prisma.projectInvitation.findFirst({
+    where: { projectId, email, acceptedAt: null, expiresAt: { gt: new Date() } },
+  });
+  if (pending)
+    throw new MembershipDomainError(
+      "CONFLICT",
+      "A valid invitation is already pending for this email.",
+    );
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  await prisma.projectInvitation.create({
+    data: {
+      projectId,
+      email,
+      role: input.role,
+      permission: input.permission,
+      tokenHash: hashInvitationToken(token),
+      invitedByUserId: actorUserId,
+      expiresAt,
+    },
+  });
+  return { token, expiresAt };
+}
+
+export async function acceptProjectInvitation(user: { id: string; email: string }, token: string) {
+  return prisma.$transaction(async (transaction) => {
+    const invitation = await transaction.projectInvitation.findUnique({
+      where: { tokenHash: hashInvitationToken(token) },
+    });
+    if (!invitation) throw new MembershipDomainError("NOT_FOUND", "Invitation was not found.");
+    if (invitation.acceptedAt)
+      throw new MembershipDomainError("CONFLICT", "Invitation was already accepted.");
+    if (invitation.expiresAt <= new Date())
+      throw new MembershipDomainError("CONFLICT", "Invitation has expired.");
+    if (normalizeInvitationEmail(user.email) !== invitation.email)
+      throw new MembershipDomainError("FORBIDDEN", "Sign in with the invited email address.");
+    await transaction.projectMembership.upsert({
+      where: { projectId_userId: { projectId: invitation.projectId, userId: user.id } },
+      create: {
+        projectId: invitation.projectId,
+        userId: user.id,
+        role: invitation.role,
+        permission: invitation.permission,
+      },
+      update: {},
+    });
+    await transaction.projectInvitation.update({
+      where: { id: invitation.id },
+      data: { acceptedAt: new Date() },
+    });
+    return { projectId: invitation.projectId };
+  });
+}

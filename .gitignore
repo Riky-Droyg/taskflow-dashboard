@@ -20,6 +20,10 @@
 # production
 /build
 
+# browser tests
+/playwright-report/
+/test-results/
+
 # misc
 .DS_Store
 *.pem

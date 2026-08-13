@@ -1,49 +1,49 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
-import type { MemberPermission, ProjectMembership, TeamMember } from "@/types/taskflow";
-import {
-  permissionDescriptions,
-  permissionLabels,
-  permissionOptions,
-} from "./team-workspace-config";
+import type { ActionResult } from "@/server/actions/action-result";
+import type {
+  ServerProjectMember,
+  ServerProjectPermission,
+  UserSearchResult,
+} from "@/types/server-team";
 import s from "@/app/team/page.module.css";
 
 export default function MemberFormModal({
-  members,
-  membership,
+  actorPermission,
   member,
-  projectMode,
+  pending,
   error,
   onClose,
+  onSearch,
+  onInvite,
   onSave,
 }: {
-  members: TeamMember[];
-  membership?: ProjectMembership;
-  member?: TeamMember;
-  projectMode: boolean;
+  projectId: string;
+  actorPermission: ServerProjectPermission;
+  member?: ServerProjectMember;
+  pending: boolean;
   error?: string;
   onClose: () => void;
-  onSave: (value: {
-    memberId?: number;
-    name: string;
+  onSearch: (query: string) => Promise<ActionResult<UserSearchResult[]>>;
+  onInvite: (value: {
     email: string;
-    jobTitle: string;
     role: string;
-    permission: MemberPermission;
-  }) => void;
+    permission: string;
+  }) => Promise<ActionResult<{ invitationUrl?: string }>>;
+  onSave: (value: { userId: string; role: string; permission: string }) => void;
 }) {
-  const [selectedId, setSelectedId] = useState(member ? String(member.id) : "new");
-  const [name, setName] = useState(member?.name ?? "");
-  const [email, setEmail] = useState(member?.email ?? "");
-  const [jobTitle, setJobTitle] = useState(member?.jobTitle ?? "");
-  const [role, setRole] = useState(membership?.role ?? member?.jobTitle ?? "");
-  const [permission, setPermission] = useState<MemberPermission>(
-    membership?.permission ?? "executor",
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<UserSearchResult[]>([]);
+  const [selected, setSelected] = useState<UserSearchResult | null>(null);
+  const [role, setRole] = useState(member?.role ?? "");
+  const [permission, setPermission] = useState<ServerProjectPermission>(
+    member?.permission ?? "executor",
   );
-  const [submitted, setSubmitted] = useState(false);
+  const [localError, setLocalError] = useState("");
+  const [invitationUrl, setInvitationUrl] = useState("");
+  const [searching, startSearch] = useTransition();
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -54,40 +54,44 @@ export default function MemberFormModal({
       window.removeEventListener("keydown", close);
     };
   }, [onClose]);
-  function choose(value: string) {
-    setSelectedId(value);
-    const selected = members.find((item) => item.id === Number(value));
-    if (selected) {
-      setName(selected.name);
-      setEmail(selected.email);
-      setJobTitle(selected.jobTitle);
-      setRole(selected.jobTitle);
-    } else {
-      setName("");
-      setEmail("");
-      setJobTitle("");
-      setRole("");
-    }
-  }
-  function save() {
-    setSubmitted(true);
-    if (
-      !name.trim() ||
-      !/^\S+@\S+\.\S+$/.test(email) ||
-      !jobTitle.trim() ||
-      (projectMode && !role.trim())
-    )
-      return;
-    onSave({
-      memberId: selectedId === "new" ? undefined : Number(selectedId),
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      jobTitle: jobTitle.trim(),
-      role: role.trim(),
-      permission,
+  const options =
+    actorPermission === "owner"
+      ? [
+          { value: "executor", label: "Executor" },
+          { value: "admin", label: "Admin" },
+        ]
+      : [{ value: "executor", label: "Executor" }];
+  function search() {
+    setLocalError("");
+    startSearch(async () => {
+      const result = await onSearch(query);
+      if (!result.success) {
+        setResults([]);
+        setLocalError(result.error.message);
+      } else setResults(result.data);
     });
   }
-  const locked = selectedId !== "new" || Boolean(member);
+  function save() {
+    if (!member && !selected) return setLocalError("Choose an existing user.");
+    if (role.trim().length < 2)
+      return setLocalError("Project role must contain at least 2 characters.");
+    onSave({ userId: member?.id ?? selected!.id, role: role.trim(), permission });
+  }
+  function invite() {
+    if (!/^\S+@\S+\.\S+$/.test(query))
+      return setLocalError("Enter a valid email address to invite.");
+    if (role.trim().length < 2)
+      return setLocalError("Project role must contain at least 2 characters.");
+    startSearch(async () => {
+      const result = await onInvite({ email: query, role: role.trim(), permission });
+      if (!result.success) return setLocalError(result.error.message);
+      setInvitationUrl(
+        result.data.invitationUrl ??
+          "Invitation created. Email delivery must be configured in production.",
+      );
+      setLocalError("");
+    });
+  }
   return (
     <div
       className={s.memberModalBackdrop}
@@ -102,103 +106,93 @@ export default function MemberFormModal({
       >
         <div className={s.memberFormTitle}>
           <div>
-            <h2 id="member-modal-title">
-              {member ? "Edit member" : projectMode ? "Add project member" : "Add member"}
-            </h2>
+            <h2 id="member-modal-title">{member ? "Edit project member" : "Add project member"}</h2>
             <p>
-              {projectMode
-                ? "Choose a member and configure access for this project."
-                : "Members can later be added to projects."}
+              {member
+                ? "Update this member’s project-specific role and access."
+                : "Search an existing account or invite a person by email."}
             </p>
           </div>
-          <button className={s.iconButton} type="button" onClick={onClose}>
+          <button className={s.iconButton} type="button" onClick={onClose} aria-label="Close">
             ×
           </button>
         </div>
-        <div className={s.memberFormGrid}>
-          {projectMode && !member ? (
-            <label className={`${s.selectField} ${s.fullField}`}>
-              <span>Member</span>
-              <CustomSelect
-                value={selectedId}
-                options={[
-                  { value: "new", label: "+ Create new member" },
-                  ...members.map((item) => ({
-                    value: String(item.id),
-                    label: `${item.name} — ${item.email}`,
-                  })),
-                ]}
-                onChange={choose}
-                ariaLabel="Choose member"
+        {!member ? (
+          <div className={s.memberSearch}>
+            <label className={s.field}>
+              <span>Search by name or email *</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && search()}
+                placeholder="Enter at least 2 characters"
               />
             </label>
-          ) : null}
-          <label className={s.field}>
-            <span>Name *</span>
-            <input
-              disabled={locked}
-              maxLength={50}
-              className={submitted && !name.trim() ? s.invalid : ""}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label className={s.field}>
-            <span>Email *</span>
-            <input
-              disabled={locked}
-              maxLength={120}
-              type="email"
-              className={submitted && !/^\S+@\S+\.\S+$/.test(email) ? s.invalid : ""}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <label className={s.field}>
-            <span>Job title *</span>
-            <input
-              maxLength={40}
-              className={submitted && !jobTitle.trim() ? s.invalid : ""}
-              value={jobTitle}
-              onChange={(e) => setJobTitle(e.target.value)}
-            />
-          </label>
-          {projectMode ? (
-            <>
-              <label className={s.field}>
-                <span>Project role *</span>
-                <input
-                  maxLength={40}
-                  className={submitted && !role.trim() ? s.invalid : ""}
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                />
-              </label>
-              <label className={s.selectField}>
-                <span>Access level *</span>
-                <CustomSelect
-                  value={permission}
-                  options={permissionOptions}
-                  onChange={(value) => setPermission(value as MemberPermission)}
-                  ariaLabel="Access level"
-                />
-              </label>
-            </>
-          ) : null}
-        </div>
-        {projectMode ? (
-          <div className={`${s.permissionHint} ${s[`permission${permissionLabels[permission]}`]}`}>
-            <strong>{permissionLabels[permission]}</strong>
-            <p>{permissionDescriptions[permission]}</p>
+            <button className={s.cancelButton} type="button" disabled={searching} onClick={search}>
+              {searching ? "Searching…" : "Search"}
+            </button>
           </div>
         ) : null}
-        <InlineError message={error} />
+        {!member && results.length ? (
+          <div className={s.searchResults}>
+            {results.map((user) => (
+              <button
+                className={selected?.id === user.id ? s.selectedSearchResult : ""}
+                type="button"
+                key={user.id}
+                onClick={() => {
+                  setSelected(user);
+                  if (!role) setRole(user.jobTitle || "Team member");
+                }}
+              >
+                <span className={s.searchAvatar}>{user.initials}</span>
+                <span>
+                  <strong>{user.name}</strong>
+                  <small>{user.email}</small>
+                </span>
+                {selected?.id === user.id ? <b>✓</b> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {member || selected ? (
+          <div className={s.selectedMemberSummary}>
+            <strong>{member?.name ?? selected?.name}</strong>
+            <small>{member?.email ?? selected?.email}</small>
+          </div>
+        ) : null}
+        <div className={s.memberFormGrid}>
+          <label className={s.field}>
+            <span>Project role *</span>
+            <input maxLength={60} value={role} onChange={(event) => setRole(event.target.value)} />
+          </label>
+          <label className={s.selectField}>
+            <span>Access level *</span>
+            <CustomSelect
+              value={permission}
+              options={options}
+              onChange={(value) => setPermission(value as ServerProjectPermission)}
+              ariaLabel="Access level"
+            />
+          </label>
+        </div>
+        <InlineError message={localError || error} />
+        {invitationUrl ? (
+          <p className={s.invitationResult}>
+            Development invitation: <a href={invitationUrl}>{invitationUrl}</a>
+          </p>
+        ) : null}
         <div className={s.formActions}>
           <button className={s.cancelButton} type="button" onClick={onClose}>
             Cancel
           </button>
-          <button className={s.primaryButton} type="button" onClick={save}>
-            Save
+          {!member && !selected ? (
+            <button className={s.cancelButton} type="button" disabled={searching} onClick={invite}>
+              Invite email
+            </button>
+          ) : null}
+          <button className={s.primaryButton} type="button" disabled={pending} onClick={save}>
+            {pending ? "Saving…" : "Save"}
           </button>
         </div>
       </section>

@@ -2,7 +2,7 @@
 
 ## Implementation status
 
-Better Auth now provides email/password registration, sign-in, sign-out and database sessions. `/projects` reads and mutates PostgreSQL through authenticated Server Actions. Tasks, Dashboard, Calendar, Team and Settings deliberately remain on localStorage until their individual migration stages.
+Better Auth provides email/password registration, sign-in, sign-out and database sessions. Projects, Team, Tasks, Calendar, Dashboard and Settings read PostgreSQL through session-scoped repositories and mutate through authenticated Server Actions.
 
 ## Authentication
 
@@ -80,15 +80,26 @@ Do not run reset commands on shared or production databases. Production releases
 - Project create/update/archive/restore/delete use Server Actions with structured errors.
 - Only Owner may mutate an existing project. Admin and Executor can read membership-scoped projects.
 - Empty projects can be deleted; projects with tasks must be archived.
+- Team reads are scoped to projects visible through the current session user's memberships.
+- Owners manage Admins and Executors; Admins manage Executors only; Executors receive a read-only team view.
+- Ownership transfer demotes the current Owner and promotes an existing member in one serializable transaction.
+- General Members is a deduplicated, read-only view of users sharing an accessible project; permission is never global.
+- Member search requires a query, excludes existing project members and returns only safe profile fields.
+- New passwordless users are not created directly. A Better Auth-compatible invitation flow is required first.
+- Task assignees must have ProjectMembership in the selected project. Owners and Admins manage tasks; Executors edit/status only their assigned tasks.
+- Calendar and Dashboard are read-only projections of server tasks, not duplicated storage.
+- Profile and notification preferences are persisted in User and UserSettings; account email is immutable in Settings.
+- Invitations store only a SHA-256 token hash, expire after seven days and create membership transactionally after authenticated email matching.
 
-## Remaining endpoints or server actions
+## Implemented server actions
 
 - `GET/POST /projects`
 - `GET/PATCH/DELETE /projects/:id`
 - `POST /projects/:id/archive`
-- `GET/POST /projects/:id/memberships`
-- `PATCH/DELETE /projects/:id/memberships/:membershipId`
-- `POST /projects/:id/transfer-ownership`
+- Team membership add/update/remove/search/ownership-transfer operations are implemented as authenticated Server Actions.
+- Task create/update/status/delete operations are implemented as authenticated Server Actions.
+- Profile and notification settings update through authenticated Server Actions.
+- Project invitation create/accept operations use hashed, expiring, one-time tokens.
 - `GET/POST /projects/:id/tasks`
 - `GET/PATCH/DELETE /tasks/:id`
 - `PATCH /tasks/:id/status`
@@ -110,9 +121,11 @@ Server Page
 -> cache invalidation and refresh
 ```
 
-## E2E status
+## Test and E2E status
 
 Manually verified against the local PostgreSQL container: signup, automatic settings/subscription, sign-out, sign-in, create/update/archive/restore/delete project and automatic Owner membership. The temporary test account was removed after verification.
+
+Vitest covers domain permissions, ownership, validation, safe DTOs and timing derivation. A guarded integration suite requires `DATABASE_URL_TEST` containing `test`; CI supplies an isolated PostgreSQL service. Playwright checks authenticated desktop and mobile access to all primary workspaces.
 
 ## Future automated E2E scenarios
 

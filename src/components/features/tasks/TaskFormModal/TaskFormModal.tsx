@@ -1,29 +1,20 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import type {
-  CalendarTone,
-  ProjectRecord,
-  TaskDraft,
-  TaskPriority,
-  TaskStatus,
-  TaskTimeMode,
-} from "@/types/taskflow";
+import type { CalendarTone, TaskPriority, TaskStatus, TaskTimeMode } from "@/types/taskflow";
+import type { ServerTaskDraft, ServerTaskProject } from "@/types/server-task";
 import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
 import MultiSelect from "@/components/ui/MultiSelect/MultiSelect";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
-import { useTaskflow } from "@/components/providers/TeamProvider";
 import s from "./TaskFormModal.module.css";
 
-export const emptyTaskDraft: TaskDraft = {
-  projectId: 0,
+export const emptyTaskDraft: ServerTaskDraft = {
+  projectId: "",
   assigneeIds: [],
   title: "",
   description: "",
-  project: "",
   status: "To Do",
   priority: "Medium",
-  assignees: [],
   timeMode: "deadline",
   dueDate: "",
   dueTime: "17:00",
@@ -47,11 +38,11 @@ const calendarTones: CalendarTone[] = ["primary", "warning", "success", "rose"];
 
 interface TaskFormModalProps {
   isOpen: boolean;
-  projects: ProjectRecord[];
-  initialValue?: TaskDraft;
+  projects: ServerTaskProject[];
+  initialValue?: ServerTaskDraft;
   mode?: "create" | "edit";
   onClose: () => void;
-  onSubmit: (draft: TaskDraft) => Promise<void> | void;
+  onSubmit: (draft: ServerTaskDraft) => Promise<void> | void;
   operationError?: string;
 }
 
@@ -64,12 +55,10 @@ export default function TaskFormModal({
   onSubmit,
   operationError,
 }: TaskFormModalProps) {
-  const { projectMemberships, members } = useTaskflow();
-  const [draft, setDraft] = useState<TaskDraft>(
+  const [draft, setDraft] = useState<ServerTaskDraft>(
     initialValue ?? {
       ...emptyTaskDraft,
-      projectId: projects[0]?.id ?? 0,
-      project: projects[0]?.name ?? "",
+      projectId: projects[0]?.id ?? "",
     },
   );
   const [error, setError] = useState("");
@@ -78,12 +67,11 @@ export default function TaskFormModal({
     value: String(project.id),
     label: project.name,
   }));
-  const assigneeOptions = projectMemberships
-    .filter((membership) => membership.projectId === draft.projectId)
-    .map((membership) => membership.memberId)
-    .map((id) => members.find((member) => member.id === id))
-    .filter((member) => member !== undefined)
-    .map((member) => ({ value: String(member.id), label: member.name }));
+  const selectedProject = projects.find((project) => project.id === draft.projectId);
+  const assigneeOptions = (selectedProject?.members ?? []).map((member) => ({
+    value: member.id,
+    label: `${member.name} — ${member.email}`,
+  }));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -131,7 +119,6 @@ export default function TaskFormModal({
     await onSubmit({
       ...draft,
       title: draft.title.trim(),
-      project: projects.find((project) => project.id === draft.projectId)?.name ?? draft.project,
       description: draft.description.trim(),
     });
   }
@@ -185,17 +172,13 @@ export default function TaskFormModal({
               value={String(draft.projectId)}
               options={projectOptions}
               onChange={(value) => {
-                const projectId = Number(value);
+                const projectId = value;
                 const project = projects.find((item) => item.id === projectId);
-                const memberIds = projectMemberships
-                  .filter((membership) => membership.projectId === projectId)
-                  .map((membership) => membership.memberId);
+                const memberIds = project?.members.map((member) => member.id) ?? [];
                 setDraft({
                   ...draft,
                   projectId,
-                  project: project?.name ?? "",
                   assigneeIds: draft.assigneeIds.filter((id) => memberIds.includes(id)),
-                  assignees: [],
                 });
               }}
               ariaLabel="Task project"
@@ -319,17 +302,17 @@ export default function TaskFormModal({
               </p>
             </>
           )}
-          <label className={submitted && draft.assigneeIds.length === 0 ? s.invalidField : ""}>
-            Assignees *
+          <div
+            className={`${s.field} ${submitted && draft.assigneeIds.length === 0 ? s.invalidField : ""}`}
+          >
+            <span>Assignees *</span>
             <MultiSelect
-              values={draft.assigneeIds.map(String)}
+              values={draft.assigneeIds}
               options={assigneeOptions}
-              onChange={(values) =>
-                setDraft({ ...draft, assigneeIds: values.map(Number), assignees: [] })
-              }
+              onChange={(values) => setDraft({ ...draft, assigneeIds: values })}
               ariaLabel="Required task assignees"
             />
-          </label>
+          </div>
           <fieldset className={`${s.colorField} ${s.full}`}>
             <legend>Calendar color</legend>
             <div className={s.palette}>

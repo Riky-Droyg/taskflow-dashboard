@@ -1,78 +1,43 @@
-import type { ReactNode } from "react";
-import ConfirmModal from "@/components/ui/ConfirmModal/ConfirmModal";
-import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
-import MetricsGrid from "@/components/layout/Workspace/MetricsGrid/MetricsGrid";
+"use client";
+import { useState } from "react";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
-import type { ProjectMembership, TeamMember, TeamRecord, WorkspaceMetric } from "@/types/taskflow";
-import { getMembership, permissionLabels, roleOptions } from "./team-workspace-config";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
+import type { ServerProjectMember, ServerTeam } from "@/types/server-team";
 import ui from "@/app/workspace.module.css";
 import s from "@/app/team/page.module.css";
 
-const avatars = {
-  primary: "",
-  green: ui.avatarGreen,
-  orange: ui.avatarOrange,
-  rose: ui.avatarRose,
-};
-
-interface TeamDetailsViewProps {
-  team: TeamRecord;
-  members: TeamMember[];
-  memberships: ProjectMembership[];
-  metrics: WorkspaceMetric[];
-  query: string;
-  role: string;
-  isActive: boolean;
-  canManageMembers: boolean;
-  memberToRemove: TeamMember | null;
-  memberModal: ReactNode;
-  onQueryChange: (value: string) => void;
-  onRoleChange: (value: string) => void;
-  onBack: () => void;
-  onAddMember: () => void;
-  onManageMembers: () => void;
-  onEditMember: (member: TeamMember) => void;
-  onRequestRemove: (member: TeamMember) => void;
-  onCancelRemove: () => void;
-  onConfirmRemove: (member: TeamMember) => void;
-  error?: string;
-}
-
+const label = (value: string) => value[0].toUpperCase() + value.slice(1);
 export default function TeamDetailsView({
   team,
-  members,
-  memberships,
-  metrics,
-  query,
-  role,
-  isActive,
-  canManageMembers,
-  memberToRemove,
-  memberModal,
-  onQueryChange,
-  onRoleChange,
-  onBack,
-  onAddMember,
-  onManageMembers,
-  onEditMember,
-  onRequestRemove,
-  onCancelRemove,
-  onConfirmRemove,
+  pending,
   error,
-}: TeamDetailsViewProps) {
+  onBack,
+  onAdd,
+  onEdit,
+  onRemove,
+  onTransfer,
+}: {
+  team: ServerTeam;
+  pending: boolean;
+  error?: string;
+  onBack: () => void;
+  onAdd: () => void;
+  onEdit: (member: ServerProjectMember) => void;
+  onRemove: (member: ServerProjectMember) => void;
+  onTransfer: (member: ServerProjectMember) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const normalized = query.trim().toLowerCase();
+  const members = team.members.filter((member) =>
+    [member.name, member.email, member.role].some((value) =>
+      value.toLowerCase().includes(normalized),
+    ),
+  );
+  const owner = team.permission === "owner";
+  const admin = team.permission === "admin";
+  const canManage = owner || admin;
   return (
     <main className={ui.page}>
-      {memberToRemove ? (
-        <ConfirmModal
-          title="Remove member from team?"
-          description={`“${memberToRemove.name}” will be removed from ${team.name}, but will remain in the general Members list.`}
-          confirmLabel="Remove member"
-          onCancel={onCancelRemove}
-          onConfirm={() => onConfirmRemove(memberToRemove)}
-        />
-      ) : null}
-      {memberModal}
       <div className={s.detailNav}>
         <button className={s.backButton} type="button" onClick={onBack}>
           ← All teams
@@ -80,14 +45,13 @@ export default function TeamDetailsView({
       </div>
       <PageHeader
         title={team.name}
-        description={team.description}
-        badge={isActive ? "Active project" : undefined}
-        actionLabel={canManageMembers ? "Add Member" : undefined}
-        onAction={canManageMembers ? onAddMember : undefined}
+        description={team.description || "Project team"}
+        badge={team.status === "archived" ? "Archived project" : `${team.members.length} members`}
+        actionLabel={canManage ? "Add Member" : undefined}
+        onAction={canManage ? onAdd : undefined}
       />
-      <MetricsGrid metrics={metrics} label={`${team.name} statistics`} />
       <InlineError message={error} />
-      <section className={`${ui.card} ${s.teamPanel}`}>
+      <section className={`${ui.card} ${s.teamPanel}`} aria-busy={pending}>
         <div className={ui.toolbar}>
           <label className={ui.searchControl}>
             <span className={s.visuallyHidden}>Search team members</span>
@@ -95,92 +59,68 @@ export default function TeamDetailsView({
               className={ui.searchInput}
               placeholder="Search team members..."
               value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
+              onChange={(event) => setQuery(event.target.value)}
             />
           </label>
-          <div className={ui.filterGroup}>
-            <CustomSelect
-              value={role}
-              options={roleOptions}
-              onChange={onRoleChange}
-              ariaLabel="Filter by role"
-            />
-            {canManageMembers ? (
-              <button className={ui.emptyButton} type="button" onClick={onManageMembers}>
-                Manage members
-              </button>
-            ) : null}
-          </div>
+          <span className={`${s.permissionBadge} ${s[`permission${label(team.permission)}`]}`}>
+            Your access: {label(team.permission)}
+          </span>
         </div>
-        <div className={s.memberHeader}>
+        <div className={`${s.memberHeader} ${s.serverMemberGrid}`}>
           <span>Member</span>
           <span>Role</span>
           <span>Access</span>
-          <span>Tasks</span>
-          <span>Workload</span>
-          <span>Status</span>
           <span>Actions</span>
         </div>
         <div className={s.memberList}>
           {members.map((member) => {
-            const membership = getMembership(memberships, team.projectId, member.id);
-            if (!membership) return null;
+            const isOwner = member.permission === "owner";
+            const canEdit = owner ? !isOwner : admin && member.permission === "executor";
             return (
-              <article className={s.memberRow} key={member.id}>
+              <article className={`${s.memberRow} ${s.serverMemberGrid}`} key={member.membershipId}>
                 <div className={s.memberIdentity}>
-                  <span className={`${ui.avatar} ${avatars[member.avatarTone]}`}>
-                    {member.initials}
-                  </span>
+                  <span className={ui.avatar}>{member.initials}</span>
                   <div>
                     <h2>{member.name}</h2>
                     <p>{member.email}</p>
                   </div>
                 </div>
-                <p className={s.role}>{membership.role}</p>
+                <p className={s.role}>{member.role}</p>
                 <span
-                  className={`${s.permissionBadge} ${s[`permission${permissionLabels[membership.permission]}`]}`}
+                  className={`${s.permissionBadge} ${s[`permission${label(member.permission)}`]}`}
                 >
-                  {permissionLabels[membership.permission]}
+                  {label(member.permission)}
                 </span>
-                <strong className={s.taskCount}>{member.tasks}</strong>
-                <div className={s.workload}>
-                  <div className={ui.progressTrack}>
-                    <div className={ui.progressBar} style={{ width: `${member.workload}%` }} />
-                  </div>
-                  <span>{member.workload}%</span>
+                <div className={s.teamMemberActions}>
+                  {canEdit ? (
+                    <>
+                      <button type="button" disabled={pending} onClick={() => onEdit(member)}>
+                        Edit
+                      </button>
+                      <button
+                        className={s.deleteButton}
+                        type="button"
+                        disabled={pending}
+                        onClick={() => onRemove(member)}
+                      >
+                        Remove
+                      </button>
+                      {owner ? (
+                        <button type="button" disabled={pending} onClick={() => onTransfer(member)}>
+                          Make Owner
+                        </button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <small>Read only</small>
+                  )}
                 </div>
-                <div className={s.onlineState}>
-                  <span
-                    className={
-                      member.status === "Online"
-                        ? s.online
-                        : member.status === "Away"
-                          ? s.away
-                          : s.offline
-                    }
-                  />
-                  {member.status}
-                </div>
-                {canManageMembers ? (
-                  <div className={s.teamMemberActions}>
-                    <button type="button" onClick={() => onEditMember(member)}>
-                      Edit
-                    </button>
-                    <button
-                      className={s.deleteButton}
-                      type="button"
-                      onClick={() => onRequestRemove(member)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ) : null}
               </article>
             );
           })}
         </div>
-        {members.length === 0 ? (
-          <p className={s.emptyState}>No team members match the selected filters.</p>
+        {!members.length ? (
+          <p className={s.emptyState}>No team members match your search.</p>
         ) : null}
       </section>
     </main>

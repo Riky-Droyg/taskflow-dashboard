@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import ProjectDetailsModal from "@/components/features/projects/ProjectDetailsModal/ProjectDetailsModal";
@@ -29,7 +29,6 @@ const toneClasses = {
   rose: s.rose,
   cyan: s.cyan,
 };
-const ACTIVE_PROJECT_KEY = "taskflow.server.active-project";
 type Filter = "All Projects" | "Active" | "Completed" | "Archived";
 type ProjectAction = { type: "archive" | "restore" | "delete"; project: ServerProject };
 
@@ -52,16 +51,6 @@ export default function ProjectsWorkspace({
     () => initialProjects.find((item) => item.status === "active")?.id,
   );
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const stored = localStorage.getItem(ACTIVE_PROJECT_KEY);
-      if (stored && initialProjects.some(({ id, status }) => id === stored && status === "active")) {
-        setActiveProjectId(stored);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [initialProjects]);
-
   const visible = useMemo(
     () =>
       initialProjects
@@ -80,7 +69,6 @@ export default function ProjectsWorkspace({
 
   function selectProject(id: string) {
     setActiveProjectId(id);
-    localStorage.setItem(ACTIVE_PROJECT_KEY, id);
   }
 
   function handleResult<T>(result: ActionResult<T>, onSuccess: () => void) {
@@ -125,7 +113,6 @@ export default function ProjectsWorkspace({
       const result = await action(pendingAction.project.id);
       handleResult(result, () => {
         if (pendingAction.project.id === activeProjectId) {
-          localStorage.removeItem(ACTIVE_PROJECT_KEY);
           setActiveProjectId(undefined);
         }
         setPendingAction(null);

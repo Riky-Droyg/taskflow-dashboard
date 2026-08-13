@@ -40,7 +40,8 @@
   gap: 16px;
   padding: 22px 24px 24px;
 }
-.form label {
+.form label,
+.field {
   display: grid;
   gap: 7px;
   color: #475569;
@@ -175,6 +176,7 @@
     padding: 18px;
   }
   .form label,
+  .field,
   .full {
     grid-column: 1;
   }

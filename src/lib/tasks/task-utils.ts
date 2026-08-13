@@ -1,10 +1,20 @@
 import type {
   TaskDeadlineState,
   TaskDisplayStatus,
-  TaskRecord,
   TaskStatus,
   WorkspaceMetric,
 } from "@/types/taskflow";
+
+export interface TaskScheduleShape {
+  status: TaskStatus;
+  timeMode: "deadline" | "duration";
+  dueDate: string;
+  dueTime: string;
+  startDate: string;
+  startTime: string;
+  endDate: string;
+  endTime: string;
+}
 
 function toLocalDateKey(date: Date) {
   const year = date.getFullYear();
@@ -17,7 +27,7 @@ function toTimestamp(date: string, time: string) {
   return new Date(`${date}T${time}:00`).getTime();
 }
 
-export function getEffectiveTaskStatus(task: TaskRecord, now = new Date()): TaskStatus {
+export function getEffectiveTaskStatus(task: TaskScheduleShape, now = new Date()): TaskStatus {
   if (task.status === "Completed" || task.timeMode !== "duration") return task.status;
   const current = now.getTime();
   const start = toTimestamp(task.startDate, task.startTime);
@@ -28,7 +38,7 @@ export function getEffectiveTaskStatus(task: TaskRecord, now = new Date()): Task
   return task.status;
 }
 
-export function getTaskDeadlineState(task: TaskRecord, now = new Date()): TaskDeadlineState {
+export function getTaskDeadlineState(task: TaskScheduleShape, now = new Date()): TaskDeadlineState {
   const status = getEffectiveTaskStatus(task, now);
   if (status === "Completed") return "Completed";
   if (task.timeMode === "duration") return "Upcoming";
@@ -40,7 +50,7 @@ export function getTaskDeadlineState(task: TaskRecord, now = new Date()): TaskDe
   return Number.isNaN(deadline) || now.getTime() <= deadline ? "Due Today" : "Overdue";
 }
 
-export function getTaskDisplayStatus(task: TaskRecord, now = new Date()): TaskDisplayStatus {
+export function getTaskDisplayStatus(task: TaskScheduleShape, now = new Date()): TaskDisplayStatus {
   const deadline = getTaskDeadlineState(task, now);
   return deadline === "Due Today" || deadline === "Overdue"
     ? deadline
@@ -53,7 +63,7 @@ function formatDate(date: string) {
   );
 }
 
-export function formatTaskSchedule(task: TaskRecord) {
+export function formatTaskSchedule(task: TaskScheduleShape) {
   if (task.timeMode === "duration") {
     const sameDay = task.startDate === task.endDate;
     return sameDay
@@ -65,13 +75,13 @@ export function formatTaskSchedule(task: TaskRecord) {
   return `${formatDate(task.dueDate)}, ${task.dueTime}`;
 }
 
-export function getTaskSortDateTime(task: TaskRecord) {
+export function getTaskSortDateTime(task: TaskScheduleShape) {
   return task.timeMode === "duration"
     ? `${task.startDate}T${task.startTime}`
     : `${task.dueDate}T${task.dueTime}`;
 }
 
-export function createTaskMetrics(tasks: TaskRecord[], now = new Date()): WorkspaceMetric[] {
+export function createTaskMetrics(tasks: TaskScheduleShape[], now = new Date()): WorkspaceMetric[] {
   const overdue = tasks.filter((task) => getTaskDeadlineState(task, now) === "Overdue").length;
   return [
     { value: String(tasks.length), label: "All Tasks", icon: "Σ", tone: "primary" },
