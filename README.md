@@ -1,6 +1,6 @@
 # TaskFlow Dashboard
 
-TaskFlow is a responsive SaaS-style task and project management frontend built with Next.js. It supports project-scoped teams, permissions, tasks, calendar scheduling and dashboard analytics using local persisted data while the backend is being prepared.
+TaskFlow is a responsive SaaS-style task and project management application built with Next.js. Authentication and Projects use PostgreSQL; the remaining workspaces still use local persisted data during the incremental backend migration.
 
 ## Stack
 
@@ -9,6 +9,7 @@ TaskFlow is a responsive SaaS-style task and project management frontend built w
 - CSS Modules
 - Recharts
 - PostgreSQL and Prisma ORM 7 (prepared server layer)
+- Better Auth email/password authentication and database sessions
 - Zod server input validation
 - Vitest
 - ESLint and Prettier
@@ -28,10 +29,27 @@ TaskFlow is a responsive SaaS-style task and project management frontend built w
 npm install
 cp .env.example .env
 npm run db:generate
+npm run db:deploy
+npm run db:seed
 npm run dev
 ```
 
-The UI still reads and writes local persisted data. PostgreSQL is prepared as the next data source, but it is not connected to the existing screens yet.
+Generate a unique `BETTER_AUTH_SECRET` before first run:
+
+```bash
+openssl rand -base64 32
+```
+
+Place the result in `.env`. Open `/signup` to create an account. Better Auth stores only a password hash in `Account`, creates a database session and sets an HTTP-only session cookie.
+
+After `npm run db:seed`, the local development demo account is:
+
+```text
+Email: oleksandr@mail.com
+Password: TaskflowDemo123!
+```
+
+These credentials are fixtures only and must not be used in production.
 
 ## Database
 
@@ -45,7 +63,7 @@ npm run db:seed      # explicitly upsert development fixtures
 npm run db:studio    # inspect data locally
 ```
 
-The committed initial migration was generated without applying it to a database. Apply it only to the intended development database. Never run `prisma migrate reset` against shared or production data.
+Apply committed migrations only to the intended database. Never run `prisma migrate reset` against shared or production data.
 
 Quality checks:
 
@@ -58,7 +76,9 @@ npm run build
 
 ## Architecture
 
-`AuthProvider` is the single frontend boundary for the signed-in account. It currently receives a fixture account and is intentionally ready to be replaced by a server session.
+Better Auth owns email/password credentials, database sessions and secure cookies. `getCurrentUser`/`requireUser` form the server data-access boundary; `AuthProvider` receives only the safe session user DTO.
+
+`/projects` is server-backed. Its Server Actions validate with Zod, derive the actor from the session, enforce Owner permissions and write through Prisma. Project creation and its Owner membership share one transaction.
 
 `TeamProvider` hydrates and persists local state, exposes derived active-project data and delegates business mutations to pure operations in `src/lib/taskflow/operations.ts`.
 
@@ -91,17 +111,17 @@ Local data uses `taskflow.state.v4`. The migration reads legacy v2/v3 and indivi
 
 ## Current limitations
 
-- Authentication is a frontend fixture, not a server session.
-- Permissions protect local operations but must be rechecked by the backend.
-- Data is browser-local and not suitable for multi-user concurrency.
+- Tasks, Dashboard, Calendar, Team and Settings still use `TeamProvider` and localStorage.
+- A newly registered user can use Projects immediately, but local-only workspaces show no connected fixture member until those domains move to PostgreSQL.
+- The selected server project is temporarily stored under `taskflow.server.active-project`; local task selection remains separate.
 - Calendar items are task projections, not a separate event service.
 
 ## Backend roadmap
 
-1. Provision PostgreSQL and apply the committed migration and seed.
-2. Replace fixture auth with a server session.
-3. Connect server actions/API routes to the prepared repositories and validation.
-4. Hydrate UI providers from server data, one domain at a time.
-5. Add dashboard aggregation endpoints and E2E tests.
+1. Move ProjectMembership/Team management to PostgreSQL.
+2. Move Tasks and assignees to PostgreSQL.
+3. Derive Calendar and Dashboard from server tasks.
+4. Move Settings, then remove the legacy localStorage migration.
+5. Add an isolated test database and automated E2E suite.
 
 See [docs/backend-contract.md](docs/backend-contract.md) for the proposed contract.

@@ -3,9 +3,9 @@ import testUser from "./assets/img/testUser.jpeg";
 import s from "./SidebarAccount.module.css";
 import type { UserAccount } from "@/types/taskflow";
 
-type SidebarAccountProps = UserAccount;
+type SidebarAccountProps = UserAccount & { onSignOut?: () => void | Promise<void> };
 
-function SidebarAccount({ name, mail, url }: SidebarAccountProps) {
+function SidebarAccount({ name, mail, url, onSignOut }: SidebarAccountProps) {
   return (
     <div className={s.account}>
       <Image
@@ -20,6 +20,14 @@ function SidebarAccount({ name, mail, url }: SidebarAccountProps) {
         <div className={s.name}>{name}</div>
         <div className={s.mail}>{mail}</div>
       </div>
+      <button
+        type="button"
+        onClick={() => void onSignOut?.()}
+        aria-label="Sign out"
+        title="Sign out"
+      >
+        ↗
+      </button>
     </div>
   );
 }

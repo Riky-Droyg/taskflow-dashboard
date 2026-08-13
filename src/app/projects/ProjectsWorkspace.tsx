@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
-import ProjectFormModal from "@/components/features/projects/ProjectFormModal/ProjectFormModal";
+
 import ProjectDetailsModal from "@/components/features/projects/ProjectDetailsModal/ProjectDetailsModal";
+import ProjectFormModal from "@/components/features/projects/ProjectFormModal/ProjectFormModal";
+import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import ConfirmModal from "@/components/ui/ConfirmModal/ConfirmModal";
-import { getEffectiveTaskStatus } from "@/lib/tasks/task-utils";
-import { formatProjectDuration } from "@/lib/projects/project-utils";
-import { useTeam } from "@/components/providers/TeamProvider";
-import { getProjectPermission, taskflowPermissions } from "@/lib/permissions/taskflow-permissions";
-import type { ProjectDraft, ProjectRecord } from "@/types/taskflow";
+import { EmptyState, InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
+import {
+  archiveProjectAction,
+  createProjectAction,
+  deleteProjectAction,
+  restoreProjectAction,
+  updateProjectAction,
+} from "@/server/actions/project-actions";
+import type { ActionResult } from "@/server/actions/action-result";
+import type { ServerProject, ServerProjectDraft } from "@/types/server-project";
+
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
-import { EmptyState, ErrorState } from "@/components/ui/WorkspaceState/WorkspaceState";
 
 const toneClasses = {
   purple: s.purple,
@@ -23,128 +29,114 @@ const toneClasses = {
   rose: s.rose,
   cyan: s.cyan,
 };
+const ACTIVE_PROJECT_KEY = "taskflow.server.active-project";
 type Filter = "All Projects" | "Active" | "Completed" | "Archived";
-type ProjectAction = { type: "archive" | "delete"; project: ProjectRecord };
+type ProjectAction = { type: "archive" | "restore" | "delete"; project: ServerProject };
 
-export default function ProjectsWorkspace() {
+export default function ProjectsWorkspace({
+  initialProjects,
+}: {
+  initialProjects: ServerProject[];
+}) {
   const router = useRouter();
-  const {
-    activeProject,
-    authError,
-    accessibleProjects,
-    projectMemberships,
-    members,
-    currentMember,
-    tasks: taskRecords,
-    createProject: createStoredProject,
-    selectProject,
-    updateProject: updateStoredProject,
-    archiveProject,
-    removeProject,
-  } = useTeam();
-  const canCreateProject = taskflowPermissions.canCreateProject(Boolean(currentMember));
+  const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState<Filter>("All Projects");
   const [ascending, setAscending] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [editingProject, setEditingProject] = useState<ProjectRecord | null>(null);
-  const [viewingProject, setViewingProject] = useState<ProjectRecord | null>(null);
+  const [editingProject, setEditingProject] = useState<ServerProject | null>(null);
+  const [viewingProject, setViewingProject] = useState<ServerProject | null>(null);
   const [pendingAction, setPendingAction] = useState<ProjectAction | null>(null);
-  const [now, setNow] = useState(() => Date.now());
   const [operationError, setOperationError] = useState("");
-
-  function permissionForProject(project: ProjectRecord) {
-    return getProjectPermission(projectMemberships, project.id, currentMember?.id);
-  }
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [activeProjectId, setActiveProjectId] = useState(
+    () => initialProjects.find((item) => item.status === "active")?.id,
+  );
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const projectsWithStats = useMemo(
-    () =>
-      accessibleProjects.map((project) => {
-        const related = taskRecords.filter((task) => task.projectId === project.id);
-        const completed = related.filter(
-          (task) => getEffectiveTaskStatus(task, new Date(now)) === "Completed",
-        ).length;
-        return {
-          ...project,
-          progress: related.length ? Math.round((completed / related.length) * 100) : 0,
-          tasks: `${completed} / ${related.length}`,
-        };
-      }),
-    [accessibleProjects, now, taskRecords],
-  );
+    const timer = window.setTimeout(() => {
+      const stored = localStorage.getItem(ACTIVE_PROJECT_KEY);
+      if (stored && initialProjects.some(({ id, status }) => id === stored && status === "active")) {
+        setActiveProjectId(stored);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialProjects]);
 
   const visible = useMemo(
     () =>
-      projectsWithStats
-        .filter(
-          (project) =>
-            filter === "All Projects" ||
-            (filter === "Archived"
-              ? project.status === "archived"
-              : filter === "Completed"
-                ? project.progress === 100 && project.status === "active"
-                : project.progress < 100 && project.status === "active"),
-        )
-        .sort((a, b) => (ascending ? a.name.localeCompare(b.name) : b.id - a.id)),
-    [ascending, filter, projectsWithStats],
+      initialProjects
+        .filter((project) => {
+          if (filter === "All Projects") return true;
+          if (filter === "Archived") return project.status === "archived";
+          if (filter === "Completed")
+            return project.status === "active" && project.progress === 100;
+          return project.status === "active" && project.progress < 100;
+        })
+        .sort((a, b) =>
+          ascending ? a.name.localeCompare(b.name) : b.updatedAt.localeCompare(a.updatedAt),
+        ),
+    [ascending, filter, initialProjects],
   );
 
-  function createProject(draft: ProjectDraft) {
-    const result = createStoredProject(draft);
-    if (!result.ok) return setOperationError(result.message);
-    setOperationError("");
-    setIsCreating(false);
+  function selectProject(id: string) {
+    setActiveProjectId(id);
+    localStorage.setItem(ACTIVE_PROJECT_KEY, id);
   }
 
-  function updateProject(draft: ProjectDraft) {
-    if (!editingProject) return;
-    const result = updateStoredProject(editingProject.id, {
-      ...draft,
-      initials: editingProject.initials,
+  function handleResult<T>(result: ActionResult<T>, onSuccess: () => void) {
+    if (!result.success) {
+      setOperationError(result.error.message);
+      setFieldErrors(result.error.fieldErrors ?? {});
+      return;
+    }
+    setOperationError("");
+    setFieldErrors({});
+    onSuccess();
+    router.refresh();
+  }
+
+  function createProject(draft: ServerProjectDraft) {
+    startTransition(async () => {
+      const result = await createProjectAction(draft);
+      handleResult(result, () => {
+        setIsCreating(false);
+        if (result.success) selectProject(result.data.id);
+      });
     });
-    if (!result.ok) return setOperationError(result.message);
-    setOperationError("");
-    setEditingProject(null);
   }
 
-  function editViewedProject() {
-    if (!viewingProject) return;
-    setEditingProject(viewingProject);
-    setViewingProject(null);
-  }
-
-  function requestProjectAction(type: ProjectAction["type"], project: ProjectRecord) {
-    setEditingProject(null);
-    setPendingAction({ type, project });
-  }
-
-  function cancelProjectAction() {
-    if (pendingAction) setEditingProject(pendingAction.project);
-    setPendingAction(null);
+  function updateProject(draft: ServerProjectDraft) {
+    if (!editingProject) return;
+    startTransition(async () => {
+      const result = await updateProjectAction(editingProject.id, draft);
+      handleResult(result, () => setEditingProject(null));
+    });
   }
 
   function confirmProjectAction() {
     if (!pendingAction) return;
-    let result;
-    if (pendingAction.type === "archive") {
-      result = archiveProject(pendingAction.project.id);
-    } else {
-      result = removeProject(pendingAction.project.id);
-      if (!result.ok && result.code === "PROJECT_HAS_TASKS") {
-        result = archiveProject(pendingAction.project.id);
-      }
-    }
-    if (!result.ok) {
-      setOperationError(result.message);
-      setEditingProject(pendingAction.project);
-    } else {
-      setOperationError("");
-    }
-    setPendingAction(null);
+    startTransition(async () => {
+      const action =
+        pendingAction.type === "archive"
+          ? archiveProjectAction
+          : pendingAction.type === "restore"
+            ? restoreProjectAction
+            : deleteProjectAction;
+      const result = await action(pendingAction.project.id);
+      handleResult(result, () => {
+        if (pendingAction.project.id === activeProjectId) {
+          localStorage.removeItem(ACTIVE_PROJECT_KEY);
+          setActiveProjectId(undefined);
+        }
+        setPendingAction(null);
+      });
+    });
+  }
+
+  function openCreate() {
+    setOperationError("");
+    setFieldErrors({});
+    setIsCreating(true);
   }
 
   return (
@@ -152,11 +144,12 @@ export default function ProjectsWorkspace() {
       <PageHeader
         title="Projects"
         description="Keep your initiatives organized and moving toward the finish line."
-        actionLabel={canCreateProject ? "New Project" : undefined}
-        onAction={canCreateProject ? () => setIsCreating(true) : undefined}
+        actionLabel="New Project"
+        onAction={openCreate}
       />
-      {authError ? <ErrorState message={authError} /> : null}
-
+      <InlineError
+        message={operationError && !isCreating && !editingProject ? operationError : undefined}
+      />
       <div className={s.controls}>
         <div className={s.tabs} role="tablist" aria-label="Project filters">
           {(["All Projects", "Active", "Completed", "Archived"] as Filter[]).map((item) => (
@@ -180,110 +173,126 @@ export default function ProjectsWorkspace() {
           {ascending ? "Name ↑" : "Last updated ↓"}
         </button>
       </div>
-      <section className={s.projectGrid} aria-label="Projects">
-        {visible.map((project) => {
-          const permission = permissionForProject(project);
-          const canEditProject = taskflowPermissions.canManageProject(permission);
-          return (
-            <article
-              className={`${ui.card} ${s.projectCard} ${project.id === activeProject.id ? s.selectedProject : ""}`}
-              key={project.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => setViewingProject(project)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setViewingProject(project);
-                }
-              }}
-            >
-              <div className={s.projectHeader}>
-                <div className={`${s.projectIcon} ${toneClasses[project.tone]}`}>
-                  {project.name.charAt(0)}
-                </div>
-                <div className={s.projectActions}>
-                  {project.status === "archived" ? (
-                    <span className={s.selectedBadge}>Archived</span>
-                  ) : project.id === activeProject.id ? (
-                    <span className={s.selectedBadge}>Selected</span>
-                  ) : (
-                    <button
-                      className={s.selectProjectButton}
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        selectProject(project.id);
-                      }}
-                    >
-                      Select project
-                    </button>
-                  )}
-                  {canEditProject ? (
-                    <button
-                      className={s.editIconButton}
-                      type="button"
-                      title="Edit project"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setEditingProject(project);
-                      }}
-                      aria-label={`Edit ${project.name}`}
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m4 20 4.3-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.3 16 4 20Zm10.7-13.5 3 3" />
-                      </svg>
-                    </button>
-                  ) : null}
-                </div>
+
+      <section className={s.projectGrid} aria-label="Projects" aria-busy={isPending}>
+        {visible.map((project) => (
+          <article
+            className={`${ui.card} ${s.projectCard} ${project.id === activeProjectId ? s.selectedProject : ""}`}
+            key={project.id}
+            role="button"
+            tabIndex={0}
+            onClick={() => setViewingProject(project)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") setViewingProject(project);
+            }}
+          >
+            <div className={s.projectHeader}>
+              <div className={`${s.projectIcon} ${toneClasses[project.tone]}`}>
+                {project.name.charAt(0)}
               </div>
-              <div className={s.projectTitleRow}>
-                <h2>{project.name}</h2>
-                <span className={`${s.roleBadge} ${s[`role${permission}`]}`}>
-                  {permission === "owner" ? "Owner" : permission === "admin" ? "Admin" : "Executor"}
+              <div className={s.projectActions}>
+                {project.status === "archived" ? (
+                  <button
+                    className={s.selectProjectButton}
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setPendingAction({ type: "restore", project });
+                    }}
+                    disabled={project.permission !== "owner"}
+                  >
+                    Restore
+                  </button>
+                ) : project.id === activeProjectId ? (
+                  <span className={s.selectedBadge}>Selected</span>
+                ) : (
+                  <button
+                    className={s.selectProjectButton}
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      selectProject(project.id);
+                    }}
+                  >
+                    Select project
+                  </button>
+                )}
+                {project.permission === "owner" ? (
+                  <button
+                    className={s.editIconButton}
+                    type="button"
+                    title="Edit project"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOperationError("");
+                      setEditingProject(project);
+                    }}
+                    aria-label={`Edit ${project.name}`}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m4 20 4.3-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.3 16 4 20Zm10.7-13.5 3 3" />
+                    </svg>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            <div className={s.projectTitleRow}>
+              <h2>{project.name}</h2>
+              <span className={`${s.roleBadge} ${s[`role${project.permission}`]}`}>
+                {project.permission === "owner"
+                  ? "Owner"
+                  : project.permission === "admin"
+                    ? "Admin"
+                    : "Executor"}
+              </span>
+            </div>
+            <p className={s.description}>{project.description}</p>
+            <div className={s.progressHeading}>
+              <span>Progress</span>
+              <strong>{project.progress}%</strong>
+            </div>
+            <div className={ui.progressTrack}>
+              <div className={ui.progressBar} style={{ width: `${project.progress}%` }} />
+            </div>
+            <footer className={s.projectFooter}>
+              <div className={ui.avatarStack}>
+                {project.members.map((member, index) => (
+                  <span
+                    className={`${ui.avatar} ${index === 1 ? ui.avatarGreen : index === 2 ? ui.avatarOrange : ""}`}
+                    key={member.id}
+                    title={member.name}
+                  >
+                    {member.initials}
+                  </span>
+                ))}
+              </div>
+              <div className={s.projectMeta}>
+                <span>
+                  {project.completedTasks} / {project.totalTasks} tasks
                 </span>
+                <time>
+                  {project.startDate && project.endDate
+                    ? `${project.startDate} — ${project.endDate}`
+                    : "No dates"}
+                </time>
               </div>
-              <p className={s.description}>{project.description}</p>
-              <div className={s.progressHeading}>
-                <span>Progress</span>
-                <strong>{project.progress}%</strong>
-              </div>
-              <div className={ui.progressTrack}>
-                <div className={ui.progressBar} style={{ width: `${project.progress}%` }} />
-              </div>
-              <footer className={s.projectFooter}>
-                <div className={ui.avatarStack}>
-                  {projectMemberships
-                    .filter((membership) => membership.projectId === project.id)
-                    .map((membership) => membership.memberId)
-                    .map((memberId, index) => (
-                      <span
-                        className={`${ui.avatar} ${index === 1 ? ui.avatarGreen : index === 2 ? ui.avatarOrange : ""}`}
-                        key={memberId}
-                      >
-                        {members.find((member) => member.id === memberId)?.initials ?? "?"}
-                      </span>
-                    ))}
-                </div>
-                <div className={s.projectMeta}>
-                  <span>{project.tasks} tasks</span>
-                  <time>{formatProjectDuration(project)}</time>
-                </div>
-              </footer>
-            </article>
-          );
-        })}
+            </footer>
+          </article>
+        ))}
       </section>
-      {!authError && visible.length === 0 ? (
+
+      {visible.length === 0 ? (
         <EmptyState
           title="No projects found"
           description="Create a project or change the selected filter."
-          actionLabel={canCreateProject ? "New Project" : undefined}
-          onAction={canCreateProject ? () => setIsCreating(true) : undefined}
+          actionLabel="New Project"
+          onAction={openCreate}
         />
       ) : null}
       {isCreating ? (
         <ProjectFormModal
+          pending={isPending}
+          fieldErrors={fieldErrors}
           operationError={operationError}
           onClose={() => setIsCreating(false)}
           onSubmit={createProject}
@@ -292,42 +301,52 @@ export default function ProjectsWorkspace() {
       {editingProject ? (
         <ProjectFormModal
           project={editingProject}
+          pending={isPending}
+          fieldErrors={fieldErrors}
+          operationError={operationError}
           onClose={() => setEditingProject(null)}
           onSubmit={updateProject}
-          onArchive={() => requestProjectAction("archive", editingProject)}
-          onDelete={() => requestProjectAction("delete", editingProject)}
-          operationError={operationError}
+          onArchive={() => {
+            setEditingProject(null);
+            setPendingAction({ type: "archive", project: editingProject });
+          }}
+          onDelete={() => {
+            setEditingProject(null);
+            setPendingAction({ type: "delete", project: editingProject });
+          }}
         />
       ) : null}
       {viewingProject ? (
         <ProjectDetailsModal
           project={viewingProject}
           onClose={() => setViewingProject(null)}
-          onEdit={editViewedProject}
+          onEdit={() => {
+            setEditingProject(viewingProject);
+            setViewingProject(null);
+          }}
           onViewTasks={() =>
             router.push(`/tasks?project=${encodeURIComponent(viewingProject.name)}`)
           }
-          canEdit={taskflowPermissions.canManageProject(permissionForProject(viewingProject))}
+          canEdit={viewingProject.permission === "owner"}
         />
       ) : null}
       {pendingAction ? (
         <ConfirmModal
-          title={pendingAction.type === "archive" ? "Archive project?" : "Delete project?"}
+          title={`${pendingAction.type === "archive" ? "Archive" : pendingAction.type === "restore" ? "Restore" : "Delete"} project?`}
           description={
-            pendingAction.type === "archive"
-              ? `“${pendingAction.project.name}” will move to Archived. You can still find it using the Archived filter.`
-              : taskRecords.some((task) => task.projectId === pendingAction.project.id)
-                ? `“${pendingAction.project.name}” has linked tasks, so it cannot be permanently deleted. Confirm to archive it safely instead.`
-                : `“${pendingAction.project.name}” and its empty team will be permanently removed.`
+            pendingAction.type === "delete"
+              ? `“${pendingAction.project.name}” can be deleted only when it has no tasks.`
+              : `Confirm this change for “${pendingAction.project.name}”.`
           }
           confirmLabel={
-            pendingAction.type === "archive" ||
-            taskRecords.some((task) => task.projectId === pendingAction.project.id)
+            pendingAction.type === "archive"
               ? "Archive project"
-              : "Delete project"
+              : pendingAction.type === "restore"
+                ? "Restore project"
+                : "Delete project"
           }
-          tone={pendingAction.type === "archive" ? "warning" : "danger"}
-          onCancel={cancelProjectAction}
+          tone={pendingAction.type === "delete" ? "danger" : "warning"}
+          onCancel={() => setPendingAction(null)}
           onConfirm={confirmProjectAction}
         />
       ) : null}

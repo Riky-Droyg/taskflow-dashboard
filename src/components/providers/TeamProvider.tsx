@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { ErrorState } from "@/components/ui/WorkspaceState/WorkspaceState";
 import { getProjectMembership } from "@/lib/permissions/taskflow-permissions";
 import {
   migrateTaskflowData,
@@ -270,16 +269,7 @@ export default function TeamProvider({
           commit({ ...state, tasks: migrateTaskflowData({}, seeds, currentMember?.id).tasks }),
       }}
     >
-      {currentMember ? (
-        children
-      ) : (
-        <main style={{ padding: 24, width: "100%" }}>
-          <ErrorState
-            title="Account is not connected"
-            message="The signed-in account is not available in Members. Reload the local data or connect the account before continuing."
-          />
-        </main>
-      )}
+      {children}
     </TaskflowContext.Provider>
   );
 }

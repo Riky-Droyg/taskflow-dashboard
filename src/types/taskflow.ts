@@ -18,7 +18,7 @@ export interface NavigationItem {
 }
 
 export interface UserAccount {
-  id?: number;
+  id?: number | string;
   name: string;
   mail: string;
   url?: string;

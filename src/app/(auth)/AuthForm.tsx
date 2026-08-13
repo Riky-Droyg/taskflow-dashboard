@@ -1,0 +1,107 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { authClient } from "@/lib/auth-client";
+import { signInSchema, signUpSchema } from "@/server/validation/auth";
+import s from "./auth.module.css";
+
+export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const form = new FormData(event.currentTarget);
+    const raw = {
+      name: String(form.get("name") ?? ""),
+      email: String(form.get("email") ?? ""),
+      password: String(form.get("password") ?? ""),
+    };
+    const parsed = (mode === "signup" ? signUpSchema : signInSchema).safeParse(raw);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Check the form fields.");
+      return;
+    }
+    setPending(true);
+    const result =
+      mode === "signup"
+        ? await authClient.signUp.email({
+            name: raw.name.trim(),
+            email: parsed.data.email,
+            password: parsed.data.password,
+            callbackURL: "/projects",
+          })
+        : await authClient.signIn.email({
+            email: parsed.data.email,
+            password: parsed.data.password,
+            callbackURL: "/projects",
+          });
+    setPending(false);
+    if (result.error) {
+      setError(
+        mode === "signup" && result.error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
+          ? "This email is already registered."
+          : result.error.message || "Authentication failed.",
+      );
+      return;
+    }
+    router.push("/projects");
+    router.refresh();
+  }
+
+  return (
+    <main className={s.page}>
+      <section className={s.card}>
+        <span className={s.brand}>TaskFlow</span>
+        <h1>{mode === "signup" ? "Create your account" : "Welcome back"}</h1>
+        <p className={s.intro}>
+          {mode === "signup"
+            ? "Start organizing projects with your team."
+            : "Sign in to continue to your workspace."}
+        </p>
+        <form className={s.form} onSubmit={submit}>
+          {mode === "signup" ? (
+            <label>
+              Full name
+              <input name="name" autoComplete="name" maxLength={80} required />
+            </label>
+          ) : null}
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="email" required />
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              minLength={8}
+              maxLength={128}
+              required
+            />
+          </label>
+          {error ? (
+            <p className={s.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button className={s.submit} type="submit" disabled={pending}>
+            {pending ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+          </button>
+        </form>
+        <p className={s.switch}>
+          {mode === "signup" ? "Already have an account?" : "New to TaskFlow?"}{" "}
+          <Link href={mode === "signup" ? "/login" : "/signup"}>
+            {mode === "signup" ? "Sign in" : "Create account"}
+          </Link>
+        </p>
+      </section>
+    </main>
+  );
+}

@@ -1,17 +1,16 @@
 import Image from "next/image";
 import testUser from "./assets/img/testUser.jpeg";
 import s from "./HeaderAccount.module.css";
-import type { UserAccount } from "@/types/taskflow";
+import { useAuth } from "@/components/providers/AuthProvider";
 
-type HeaderAccountProps = Pick<UserAccount, "url">;
-
-function HeaderAccount({ url }: HeaderAccountProps) {
+function HeaderAccount() {
+  const { user } = useAuth();
   return (
     <div className={s.account}>
       <Image
         className={s.accountImage}
-        src={url ? url : testUser}
-        alt="User avatar"
+        src={user.url ? user.url : testUser}
+        alt={`${user.name} avatar`}
         width={40}
         height={40}
       />

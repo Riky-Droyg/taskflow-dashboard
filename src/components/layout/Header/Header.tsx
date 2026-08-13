@@ -14,7 +14,7 @@ function Header() {
 
         <div className={s.userActions}>
           <Notification />
-          <HeaderAccount url="" />
+          <HeaderAccount />
         </div>
       </div>
     </header>

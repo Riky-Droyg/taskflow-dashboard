@@ -1,6 +1,7 @@
 import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
+import { hashPassword } from "better-auth/crypto";
 
 import {
   CalendarTone,
@@ -30,14 +31,6 @@ async function main() {
   const invariantErrors = getSeedInvariantErrors();
   if (invariantErrors.length) throw new Error(invariantErrors.join("\n"));
 
-  for (const user of seedUsers) {
-    await prisma.user.upsert({
-      where: { email: user.email },
-      create: user,
-      update: { name: user.name, jobTitle: user.jobTitle },
-    });
-  }
-
   const plans = [
     {
       id: "plan_free",
@@ -64,6 +57,44 @@ async function main() {
   for (const plan of plans) {
     await prisma.plan.upsert({ where: { code: plan.code }, create: plan, update: plan });
   }
+
+  for (const user of seedUsers) {
+    await prisma.user.upsert({
+      where: { email: user.email },
+      create: user,
+      update: { name: user.name, jobTitle: user.jobTitle },
+    });
+    await prisma.userSettings.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, timezone: "Europe/Kyiv" },
+      update: {},
+    });
+    await prisma.subscription.upsert({
+      where: { userId: user.id },
+      create: {
+        id: `subscription_${user.id}`,
+        userId: user.id,
+        planId: "plan_free",
+        status: SubscriptionStatus.ACTIVE,
+      },
+      update: {},
+    });
+  }
+
+  const demoPassword = await hashPassword("TaskflowDemo123!");
+  await prisma.account.upsert({
+    where: {
+      providerId_accountId: { providerId: "credential", accountId: "user_oleksandr" },
+    },
+    create: {
+      id: "account_demo_oleksandr",
+      userId: "user_oleksandr",
+      accountId: "user_oleksandr",
+      providerId: "credential",
+      password: demoPassword,
+    },
+    update: { password: demoPassword },
+  });
 
   for (const project of seedProjects) {
     const data = {
@@ -115,22 +146,6 @@ async function main() {
       skipDuplicates: true,
     });
   }
-
-  await prisma.userSettings.upsert({
-    where: { userId: "user_oleksandr" },
-    create: { userId: "user_oleksandr", timezone: "Europe/Kyiv" },
-    update: { timezone: "Europe/Kyiv" },
-  });
-
-  await prisma.subscription.upsert({
-    where: { userId: "user_oleksandr" },
-    create: {
-      userId: "user_oleksandr",
-      planId: "plan_free",
-      status: SubscriptionStatus.ACTIVE,
-    },
-    update: { planId: "plan_free", status: SubscriptionStatus.ACTIVE },
-  });
 }
 
 main()

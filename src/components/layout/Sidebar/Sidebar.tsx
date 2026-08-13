@@ -4,8 +4,13 @@ import { usePathname } from "next/navigation";
 import s from "./Sidebar.module.css";
 import SidebarItem from "./SidebarItem/SidebarItem";
 import SidebarAccount from "./SidebarAccount/SidebarAccount";
-import { sidebarItems, testDataAccount } from "@/app/main.config";
+import { sidebarItems } from "@/app/main.config";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 function Sidebar() {
+  const router = useRouter();
+  const { user } = useAuth();
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -59,7 +64,16 @@ function Sidebar() {
           </button>
         </div>
 
-        <SidebarAccount name={testDataAccount.name} mail={testDataAccount.mail} />
+        <SidebarAccount
+          name={user.name}
+          mail={user.mail}
+          url={user.url}
+          onSignOut={async () => {
+            await authClient.signOut();
+            router.push("/login");
+            router.refresh();
+          }}
+        />
       </div>
     </aside>
   );

@@ -1,5 +1,6 @@
-import { ProjectPermission, ProjectStatus } from "@/generated/prisma/client";
+import { ProjectStatus } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/prisma";
+import { createProjectWithOwner } from "@/server/projects/create-project";
 
 export function listProjectsForUser(userId: string, includeArchived = false) {
   return prisma.project.findMany({
@@ -8,8 +9,8 @@ export function listProjectsForUser(userId: string, includeArchived = false) {
       ...(includeArchived ? {} : { status: ProjectStatus.ACTIVE }),
     },
     include: {
-      memberships: { where: { userId }, select: { permission: true, role: true } },
-      _count: { select: { memberships: true, tasks: true } },
+      memberships: { include: { user: true }, orderBy: { createdAt: "asc" } },
+      tasks: { select: { status: true } },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -37,26 +38,43 @@ export function createProjectForUser(
   },
 ) {
   return prisma.$transaction(async (transaction) => {
-    const project = await transaction.project.create({
-      data: {
-        name: input.name,
-        description: input.description,
-        color: input.color,
-        startsAt: input.startsAt,
-        endsAt: input.endsAt,
-        createdByUserId: userId,
+    return createProjectWithOwner(
+      {
+        createProject: (data) => transaction.project.create({ data }),
+        createMembership: (data) => transaction.projectMembership.create({ data }),
       },
-    });
-
-    await transaction.projectMembership.create({
-      data: {
-        projectId: project.id,
-        userId,
-        role: input.creatorRole,
-        permission: ProjectPermission.OWNER,
-      },
-    });
-
-    return project;
+      userId,
+      input,
+    );
   });
+}
+
+export function updateProjectForUser(
+  projectId: string,
+  input: {
+    name: string;
+    description: string;
+    color: string;
+    startsAt?: Date | null;
+    endsAt?: Date | null;
+  },
+) {
+  return prisma.project.update({ where: { id: projectId }, data: input });
+}
+
+export function setProjectStatus(projectId: string, status: ProjectStatus) {
+  return prisma.project.update({ where: { id: projectId }, data: { status } });
+}
+
+export async function deleteEmptyProject(projectId: string) {
+  const taskCount = await prisma.task.count({ where: { projectId } });
+  if (taskCount > 0) throw new ProjectHasTasksError();
+  return prisma.project.delete({ where: { id: projectId } });
+}
+
+export class ProjectHasTasksError extends Error {
+  constructor() {
+    super("Archive projects with tasks instead of deleting them.");
+    this.name = "ProjectHasTasksError";
+  }
 }

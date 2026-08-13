@@ -1,30 +1,28 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import type { ProjectDraft, ProjectRecord } from "@/types/taskflow";
+import type { ServerProject, ServerProjectDraft } from "@/types/server-project";
 import s from "./ProjectFormModal.module.css";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 
-const tones: ProjectDraft["tone"][] = ["purple", "orange", "green", "blue", "rose", "cyan"];
-const emptyProject: ProjectDraft = {
+const tones: ServerProjectDraft["tone"][] = ["purple", "orange", "green", "blue", "rose", "cyan"];
+const emptyProject: ServerProjectDraft = {
   name: "",
   description: "",
-  progress: 0,
-  tasks: "0 / 0",
   startDate: "",
   endDate: "",
-  initials: [],
   tone: "purple",
-  status: "active",
 };
 
 export interface ProjectFormModalProps {
-  project?: ProjectRecord;
+  project?: ServerProject;
   onClose: () => void;
-  onSubmit: (project: ProjectDraft) => void;
+  onSubmit: (project: ServerProjectDraft) => void | Promise<void>;
   onDelete?: () => void;
   onArchive?: () => void;
   operationError?: string;
+  fieldErrors?: Record<string, string[]>;
+  pending?: boolean;
 }
 
 export default function ProjectFormModal({
@@ -34,12 +32,18 @@ export default function ProjectFormModal({
   onDelete,
   onArchive,
   operationError,
+  fieldErrors,
+  pending = false,
 }: ProjectFormModalProps) {
-  const [draft, setDraft] = useState<ProjectDraft>(() => {
+  const [draft, setDraft] = useState<ServerProjectDraft>(() => {
     if (!project) return emptyProject;
-    const { id, ...value } = project;
-    void id;
-    return value;
+    return {
+      name: project.name,
+      description: project.description,
+      tone: project.tone,
+      startDate: project.startDate,
+      endDate: project.endDate,
+    };
   });
   const [error, setError] = useState("");
 
@@ -68,7 +72,7 @@ export default function ProjectFormModal({
       setError("Project end date must be the same as or later than its start date.");
       return;
     }
-    onSubmit({ ...draft, name: draft.name.trim(), description: draft.description.trim() });
+    void onSubmit({ ...draft, name: draft.name.trim(), description: draft.description.trim() });
   }
 
   return (
@@ -102,7 +106,9 @@ export default function ProjectFormModal({
               value={draft.name}
               onChange={(event) => setDraft({ ...draft, name: event.target.value })}
               maxLength={80}
+              aria-invalid={Boolean(fieldErrors?.name)}
             />
+            {fieldErrors?.name?.[0] ? <span className={s.error}>{fieldErrors.name[0]}</span> : null}
           </label>
           <label className={s.full}>
             Description *
@@ -111,6 +117,7 @@ export default function ProjectFormModal({
               value={draft.description}
               onChange={(event) => setDraft({ ...draft, description: event.target.value })}
               maxLength={300}
+              aria-invalid={Boolean(fieldErrors?.description)}
             />
           </label>
           <label>
@@ -166,8 +173,8 @@ export default function ProjectFormModal({
             <button className={s.cancel} type="button" onClick={onClose}>
               Cancel
             </button>
-            <button className={s.save} type="submit">
-              {project ? "Save changes" : "Create project"}
+            <button className={s.save} type="submit" disabled={pending}>
+              {pending ? "Saving…" : project ? "Save changes" : "Create project"}
             </button>
           </footer>
         </form>

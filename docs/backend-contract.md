@@ -2,7 +2,17 @@
 
 ## Implementation status
 
-The first persistence stage now exists in `prisma/schema.prisma` with a committed PostgreSQL migration, idempotent seed, Prisma client singleton, core read repositories, Zod schemas and a server permission matrix. It is deliberately not wired into the UI, so existing localStorage behavior is unchanged.
+Better Auth now provides email/password registration, sign-in, sign-out and database sessions. `/projects` reads and mutates PostgreSQL through authenticated Server Actions. Tasks, Dashboard, Calendar, Team and Settings deliberately remain on localStorage until their individual migration stages.
+
+## Authentication
+
+- `/api/auth/[...all]` mounts the Better Auth Next.js handler.
+- `/signup` and `/login` are the only public application pages.
+- `proxy.ts` redirects anonymous page requests to `/login`; secure reads and mutations independently verify the database session.
+- Passwords are hashed by Better Auth and are never included in application DTOs.
+- Better Auth performs origin checks and session cookie management; production cookies are secure.
+- Rate limiting is enabled at the auth boundary. A distributed store should replace the in-process limiter for horizontally scaled production.
+- A PostgreSQL trigger creates `UserSettings` and a Free `Subscription` in the same transaction as every new User.
 
 ## Entities
 
@@ -58,12 +68,20 @@ Fields: `userId`, `timezone`, notification preferences and other supported setti
 2. Copy `.env.example` to `.env` and replace both URLs.
 3. Run `npm run db:deploy`, then `npm run db:seed`.
 4. Inspect fixtures with `npm run db:studio`.
-5. Add authentication before exposing mutations.
-6. Connect server reads and mutations incrementally; keep server authorization mandatory.
+5. Generate a unique `BETTER_AUTH_SECRET` and set the canonical `BETTER_AUTH_URL`.
+6. Connect remaining domain reads and mutations incrementally; keep server authorization mandatory.
 
 Do not run reset commands on shared or production databases. Production releases should use `db:deploy`, not `db:migrate`.
 
-## Suggested endpoints or server actions
+## Implemented boundary
+
+- Better Auth route handler: `/api/auth/[...all]`.
+- Project reads are scoped by `ProjectMembership.userId` from the session.
+- Project create/update/archive/restore/delete use Server Actions with structured errors.
+- Only Owner may mutate an existing project. Admin and Executor can read membership-scoped projects.
+- Empty projects can be deleted; projects with tasks must be archived.
+
+## Remaining endpoints or server actions
 
 - `GET/POST /projects`
 - `GET/PATCH/DELETE /projects/:id`
@@ -92,7 +110,11 @@ Server Page
 -> cache invalidation and refresh
 ```
 
-## Future E2E scenarios
+## E2E status
+
+Manually verified against the local PostgreSQL container: signup, automatic settings/subscription, sign-out, sign-in, create/update/archive/restore/delete project and automatic Owner membership. The temporary test account was removed after verification.
+
+## Future automated E2E scenarios
 
 1. Sign in and access only member projects.
 2. Create a project and become Owner.

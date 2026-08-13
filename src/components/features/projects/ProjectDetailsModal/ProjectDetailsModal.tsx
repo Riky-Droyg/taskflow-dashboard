@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { formatProjectDuration } from "@/lib/projects/project-utils";
-import type { ProjectRecord } from "@/types/taskflow";
-import { useTaskflow } from "@/components/providers/TeamProvider";
+import type { ServerProject } from "@/types/server-project";
 import s from "./ProjectDetailsModal.module.css";
 
 export default function ProjectDetailsModal({
@@ -13,16 +11,12 @@ export default function ProjectDetailsModal({
   onViewTasks,
   canEdit = true,
 }: {
-  project: ProjectRecord;
+  project: ServerProject;
   onClose: () => void;
   onEdit: () => void;
   onViewTasks: () => void;
   canEdit?: boolean;
 }) {
-  const { projectMemberships, members } = useTaskflow();
-  const memberIds = projectMemberships
-    .filter((membership) => membership.projectId === project.id)
-    .map((membership) => membership.memberId);
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -67,18 +61,24 @@ export default function ProjectDetailsModal({
           <dl className={s.details}>
             <div>
               <dt>Tasks</dt>
-              <dd>{project.tasks}</dd>
+              <dd>
+                {project.completedTasks} / {project.totalTasks}
+              </dd>
             </div>
             <div>
               <dt>Duration</dt>
-              <dd>{formatProjectDuration(project)}</dd>
+              <dd>
+                {project.startDate && project.endDate
+                  ? `${project.startDate} — ${project.endDate}`
+                  : "No dates"}
+              </dd>
             </div>
             <div className={s.members}>
               <dt>Members</dt>
               <dd>
-                {memberIds.map((memberId) => (
-                  <span key={memberId}>
-                    {members.find((member) => member.id === memberId)?.initials ?? "?"}
+                {project.members.map((member) => (
+                  <span key={member.id} title={member.name}>
+                    {member.initials}
                   </span>
                 ))}
               </dd>
