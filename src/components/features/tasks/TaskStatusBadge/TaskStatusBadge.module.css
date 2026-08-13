@@ -1,0 +1,38 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 26px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.todo {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+.progress {
+  background: #fef3c7;
+  color: #b7791f;
+}
+.completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+.blocked {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.dueToday {
+  background: #fff7ed;
+  color: #c2410c;
+}
+.overdue {
+  background: #fee2e2;
+  color: #b91c1c;
+}

@@ -30,11 +30,6 @@
   transform: translateY(-2px);
 }
 
-.activeTeam {
-  border-color: #818cf8;
-  box-shadow: inset 0 0 0 1px #818cf8;
-}
-
 .teamIcon {
   display: grid;
   width: 48px;
@@ -131,8 +126,7 @@
 .backButton {
   margin-bottom: 16px;
 }
-.activeBadge,
-.activeIndicator {
+.activeBadge {
   border-radius: 999px;
   background: #ecfdf5;
   color: #15803d;
@@ -142,14 +136,10 @@
 .activeBadge {
   padding: 7px 10px;
 }
-.activeIndicator {
-  padding: 10px 14px;
-}
 
 .detailNav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   margin-bottom: 8px;
 }
@@ -193,6 +183,11 @@
 .field textarea:focus {
   border-color: #818cf8;
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+.field input:disabled {
+  background: #f8fafc;
+  color: #64748b;
+  cursor: not-allowed;
 }
 .field .invalid {
   border-color: #ef4444;
@@ -427,6 +422,15 @@
   font-size: 11px;
   font-weight: 700;
 }
+.selectField small {
+  color: #dc2626;
+  font-size: 9px;
+}
+.invalidSelect {
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #ef4444;
+}
 .allMembersPanel {
   overflow: hidden;
 }
@@ -543,9 +547,32 @@
   display: grid;
   grid-template-columns:
     minmax(190px, 1.4fr) minmax(105px, 0.8fr) 82px 50px minmax(115px, 0.8fr)
-    72px;
+    72px 104px;
   align-items: center;
   gap: 18px;
+}
+
+.teamMemberActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.teamMemberActions button {
+  border: 0;
+  border-radius: 8px;
+  background: #eef2ff;
+  padding: 7px 9px;
+  color: #4f46e5;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.teamMemberActions .deleteButton {
+  background: #fff1f2;
+  color: #dc2626;
 }
 
 .memberHeader {
@@ -654,7 +681,7 @@
   .memberRow {
     grid-template-columns:
       minmax(180px, 1.2fr) minmax(95px, 0.8fr) 75px 45px minmax(105px, 0.8fr)
-      65px;
+      65px 96px;
     gap: 12px;
   }
 }
@@ -709,7 +736,7 @@
   .teamHeaderActions {
     align-items: stretch;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
   .teamCard {
     grid-template-columns: 42px minmax(0, 1fr);

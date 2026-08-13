@@ -1,4 +1,10 @@
-import type { TaskDeadlineState, TaskDisplayStatus, TaskRecord, TaskStatus, WorkspaceMetric } from "@/types/taskflow";
+import type {
+  TaskDeadlineState,
+  TaskDisplayStatus,
+  TaskRecord,
+  TaskStatus,
+  WorkspaceMetric,
+} from "@/types/taskflow";
 
 function toLocalDateKey(date: Date) {
   const year = date.getFullYear();
@@ -17,7 +23,8 @@ export function getEffectiveTaskStatus(task: TaskRecord, now = new Date()): Task
   const start = toTimestamp(task.startDate, task.startTime);
   const end = toTimestamp(task.endDate, task.endTime);
   if (!Number.isNaN(end) && current >= end) return "Completed";
-  if (!Number.isNaN(start) && !Number.isNaN(end) && current >= start && current < end) return "In Progress";
+  if (!Number.isNaN(start) && !Number.isNaN(end) && current >= start && current < end)
+    return "In Progress";
   return task.status;
 }
 
@@ -35,11 +42,15 @@ export function getTaskDeadlineState(task: TaskRecord, now = new Date()): TaskDe
 
 export function getTaskDisplayStatus(task: TaskRecord, now = new Date()): TaskDisplayStatus {
   const deadline = getTaskDeadlineState(task, now);
-  return deadline === "Due Today" || deadline === "Overdue" ? deadline : getEffectiveTaskStatus(task, now);
+  return deadline === "Due Today" || deadline === "Overdue"
+    ? deadline
+    : getEffectiveTaskStatus(task, now);
 }
 
 function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(`${date}T12:00:00`));
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(
+    new Date(`${date}T12:00:00`),
+  );
 }
 
 export function formatTaskSchedule(task: TaskRecord) {
@@ -55,15 +66,31 @@ export function formatTaskSchedule(task: TaskRecord) {
 }
 
 export function getTaskSortDateTime(task: TaskRecord) {
-  return task.timeMode === "duration" ? `${task.startDate}T${task.startTime}` : `${task.dueDate}T${task.dueTime}`;
+  return task.timeMode === "duration"
+    ? `${task.startDate}T${task.startTime}`
+    : `${task.dueDate}T${task.dueTime}`;
 }
 
 export function createTaskMetrics(tasks: TaskRecord[], now = new Date()): WorkspaceMetric[] {
   const overdue = tasks.filter((task) => getTaskDeadlineState(task, now) === "Overdue").length;
   return [
     { value: String(tasks.length), label: "All Tasks", icon: "Σ", tone: "primary" },
-    { value: String(tasks.filter((task) => getEffectiveTaskStatus(task, now) === "In Progress").length), label: "In Progress", icon: "▶", tone: "warning" },
-    { value: String(tasks.filter((task) => getEffectiveTaskStatus(task, now) === "Completed").length), label: "Completed", icon: "✓", tone: "success" },
+    {
+      value: String(
+        tasks.filter((task) => getEffectiveTaskStatus(task, now) === "In Progress").length,
+      ),
+      label: "In Progress",
+      icon: "▶",
+      tone: "warning",
+    },
+    {
+      value: String(
+        tasks.filter((task) => getEffectiveTaskStatus(task, now) === "Completed").length,
+      ),
+      label: "Completed",
+      icon: "✓",
+      tone: "success",
+    },
     { value: String(overdue), label: "Overdue", icon: "!", tone: "danger" },
   ];
 }

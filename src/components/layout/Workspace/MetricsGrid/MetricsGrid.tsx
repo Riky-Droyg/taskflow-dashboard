@@ -22,7 +22,8 @@ function MetricIcon({ metric }: { metric: WorkspaceMetric }) {
 
   if (metric.label === "In Progress") return <TaskStatusIcon type="progress" />;
   if (metric.label === "Completed") return <TaskStatusIcon type="completed" />;
-  if (metric.label === "Overdue" || metric.label === "Due Today") return <TaskStatusIcon type="deadline" />;
+  if (metric.label === "Overdue" || metric.label === "Due Today")
+    return <TaskStatusIcon type="deadline" />;
 
   return metric.icon;
 }
@@ -31,22 +32,31 @@ export default function MetricsGrid({ metrics, label, onMetricClick }: MetricsGr
   return (
     <section className={ui.metricsGrid} aria-label={label}>
       {metrics.map((metric) => {
-        const content = <>
-          <span className={`${ui.metricIcon} ${toneClassNames[metric.tone]}`}>
-            <MetricIcon metric={metric} />
-          </span>
-          <div>
-            <p className={ui.metricValue}>{metric.value}</p>
-            <p className={ui.metricLabel}>{metric.label}</p>
-          </div>
-        </>;
+        const content = (
+          <>
+            <span className={`${ui.metricIcon} ${toneClassNames[metric.tone]}`}>
+              <MetricIcon metric={metric} />
+            </span>
+            <div>
+              <p className={ui.metricValue}>{metric.value}</p>
+              <p className={ui.metricLabel}>{metric.label}</p>
+            </div>
+          </>
+        );
 
         return onMetricClick ? (
-          <button className={`${ui.metricCard} ${ui.metricCardInteractive}`} type="button" key={metric.label} onClick={() => onMetricClick(metric)}>
+          <button
+            className={`${ui.metricCard} ${ui.metricCardInteractive}`}
+            type="button"
+            key={metric.label}
+            onClick={() => onMetricClick(metric)}
+          >
             {content}
           </button>
         ) : (
-          <article className={ui.metricCard} key={metric.label}>{content}</article>
+          <article className={ui.metricCard} key={metric.label}>
+            {content}
+          </article>
         );
       })}
     </section>

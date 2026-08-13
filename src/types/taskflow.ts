@@ -18,6 +18,7 @@ export interface NavigationItem {
 }
 
 export interface UserAccount {
+  id?: number;
   name: string;
   mail: string;
   url?: string;
@@ -67,6 +68,8 @@ export interface WorkspaceMetric {
 
 export interface TaskRecord {
   id: number;
+  projectId: number;
+  assigneeIds: number[];
   title: string;
   description: string;
   project: string;
@@ -90,6 +93,7 @@ export type TaskDraft = Omit<TaskRecord, "id" | "createdAt" | "updatedAt">;
 export interface ProjectRecord {
   id: number;
   teamId: number;
+  createdByMemberId: number;
   name: string;
   description: string;
   progress: number;
@@ -98,29 +102,39 @@ export interface ProjectRecord {
   endDate: string;
   initials: string[];
   tone: "purple" | "orange" | "green" | "blue" | "rose" | "cyan";
+  status: "active" | "archived";
 }
 
-export type ProjectDraft = Omit<ProjectRecord, "id" | "teamId">;
+export type ProjectDraft = Omit<ProjectRecord, "id" | "teamId" | "createdByMemberId">;
 
 export interface TeamRecord {
   id: number;
+  projectId: number;
   name: string;
   description: string;
-  memberEmails: string[];
   tone: "purple" | "orange" | "green" | "blue";
 }
 
-export type TeamDraft = Omit<TeamRecord, "id">;
+export type TeamDraft = Omit<TeamRecord, "id" | "projectId"> &
+  Partial<Pick<TeamRecord, "projectId">>;
+
+export interface ProjectMembership {
+  id: number;
+  projectId: number;
+  memberId: number;
+  role: string;
+  permission: MemberPermission;
+}
 
 export interface TeamMember {
+  id: number;
   initials: string;
   name: string;
   email: string;
-  role: string;
+  jobTitle: string;
   tasks: number;
   workload: number;
   status: MemberPresence;
-  permission: MemberPermission;
   avatarTone: "primary" | "green" | "orange" | "rose";
 }
 

@@ -2,7 +2,7 @@
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 28px 32px 40px 28px;
+  padding: var(--space-4) var(--space-4) 40px;
 }
 
 .card {
@@ -10,13 +10,14 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
 }
 
 .metricsGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 20px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .metricCard {
@@ -24,7 +25,7 @@
   align-items: center;
   min-width: 0;
   min-height: 96px;
-  padding: 17px;
+  padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -33,7 +34,10 @@
 .metricCardInteractive {
   text-align: left;
   cursor: pointer;
-  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 
 .metricCardInteractive:hover {
@@ -108,8 +112,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 18px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--card-padding);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -139,7 +143,9 @@
   color: var(--color-heading);
   font-size: 12px;
   outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .searchInput:focus,
@@ -173,8 +179,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .sectionTitle {
@@ -185,37 +191,6 @@
 .sectionLink {
   color: #4f46e5;
   font-size: 12px;
-}
-
-.status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 25px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.statusTodo {
-  background: #eef2ff;
-  color: #4f46e5;
-}
-
-.statusProgress {
-  background: #fef3c7;
-  color: #b7791f;
-}
-
-.statusCompleted {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.statusBlocked {
-  background: #fee2e2;
-  color: #dc2626;
 }
 
 .avatar {
@@ -293,7 +268,7 @@
 
 @media (max-width: 767px) {
   .page {
-    padding: 22px 16px 32px;
+    padding: var(--space-3) var(--space-2) var(--space-4);
   }
 
   .toolbar {
@@ -331,12 +306,12 @@
 
 @media (max-width: 420px) {
   .page {
-    padding-inline: 12px;
+    padding-inline: var(--space-2);
   }
 
   .metricsGrid {
-    gap: 10px;
-    margin-bottom: 14px;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
   }
 
   .metricCard {
@@ -362,5 +337,9 @@
 
   .toolbar {
     padding: 13px;
+  }
+
+  .filterGroup {
+    grid-template-columns: 1fr;
   }
 }

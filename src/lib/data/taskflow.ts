@@ -1,5 +1,6 @@
 import {
   projects,
+  projectMemberships,
   settingsPreferences,
   settingsProfile,
   settingsSections,
@@ -23,23 +24,24 @@ export async function getDashboardPageData() {
     schedule: upcomingSchedule,
     tasks,
     projects,
+    projectMemberships,
   };
 }
 
 export async function getTasksPageData() {
-  return { metrics: taskMetrics, tasks, projects };
+  return { metrics: taskMetrics, tasks, projects, projectMemberships };
 }
 
 export async function getProjectsPageData() {
-  return { projects, members: teamMembers, tasks };
+  return { projects, members: teamMembers, projectMemberships, tasks };
 }
 
 export async function getCalendarPageData() {
-  return { tasks, projects };
+  return { tasks, projects, projectMemberships };
 }
 
 export async function getTeamPageData() {
-  return { metrics: teamMetrics, members: teamMembers };
+  return { metrics: teamMetrics, members: teamMembers, projectMemberships };
 }
 
 export async function getSettingsPageData() {

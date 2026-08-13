@@ -1,0 +1,39 @@
+.state {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 180px;
+  padding: 32px 24px;
+  border: 1px dashed #d9e1ef;
+  border-radius: 16px;
+  background: #fff;
+  color: #64748b;
+  text-align: center;
+}
+.state strong {
+  color: #172033;
+  font-size: 18px;
+}
+.state p {
+  margin: 0;
+  max-width: 520px;
+}
+.error {
+  border-color: #fecaca;
+  background: #fff7f7;
+  color: #b91c1c;
+}
+.action {
+  margin-top: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #635bff;
+  color: #fff;
+  cursor: pointer;
+}
+.inline {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: 14px;
+}

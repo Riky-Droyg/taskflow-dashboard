@@ -1,25 +1,24 @@
-"use client"
-import s from "./header.module.css"
+"use client";
+import s from "./header.module.css";
 import HeaderAccount from "./HeaderAccount/HeaderAccount";
 import CurrentPage from "./CurrentPage/CurrentPage";
 import Notification from "./Notification/Notification";
 import Search from "./Search/Search";
 
 function Header() {
-    return (
-        <header className={s.header}>
-            <CurrentPage />
-            <div className={s.headerActions}>
-                <Search />
+  return (
+    <header className={s.header}>
+      <CurrentPage />
+      <div className={s.headerActions}>
+        <Search />
 
-
-                <div className={s.userActions}>
-                    <Notification />
-                    <HeaderAccount url="" />
-                </div>
-            </div>
-        </header>
-    )
+        <div className={s.userActions}>
+          <Notification />
+          <HeaderAccount url="" />
+        </div>
+      </div>
+    </header>
+  );
 }
 
-export default Header
+export default Header;

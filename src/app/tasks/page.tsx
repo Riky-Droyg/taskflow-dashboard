@@ -1,4 +1,3 @@
-import { getTasksPageData } from "@/lib/data/taskflow";
 import TasksWorkspace from "./TasksWorkspace";
 
 interface TasksPageProps {
@@ -6,7 +5,6 @@ interface TasksPageProps {
 }
 
 export default async function TasksPage({ searchParams }: TasksPageProps) {
-  const { tasks, projects } = await getTasksPageData();
   const { q = "", status = "All", project = "All" } = await searchParams;
-  return <TasksWorkspace initialTasks={tasks} projects={projects} initialQuery={q} initialStatus={status} initialProject={project} />;
+  return <TasksWorkspace initialQuery={q} initialStatus={status} initialProject={project} />;
 }

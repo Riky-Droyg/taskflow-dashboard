@@ -1,0 +1,203 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProjectPermission {
+  OWNER
+  ADMIN
+  EXECUTOR
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskTimingMode {
+  DEADLINE
+  DURATION
+}
+
+enum CalendarTone {
+  PRIMARY
+  WARNING
+  SUCCESS
+  ROSE
+}
+
+enum SubscriptionStatus {
+  INCOMPLETE
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  UNPAID
+}
+
+enum PlanCode {
+  FREE
+  PRO
+}
+
+model User {
+  id              String              @id @default(cuid())
+  name            String
+  email           String              @unique
+  image           String?
+  jobTitle        String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  memberships     ProjectMembership[]
+  createdProjects Project[]           @relation("ProjectCreator")
+  createdTasks    Task[]              @relation("TaskCreator")
+  assignedTasks   TaskAssignee[]
+  settings        UserSettings?
+  subscription    Subscription?
+
+  @@index([name])
+}
+
+model Project {
+  id              String              @id @default(cuid())
+  name            String
+  description     String              @default("")
+  color           String
+  startsAt        DateTime?
+  endsAt          DateTime?
+  status          ProjectStatus       @default(ACTIVE)
+  createdByUserId String
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  createdBy       User                @relation("ProjectCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  memberships     ProjectMembership[]
+  tasks           Task[]
+
+  @@index([createdByUserId])
+  @@index([status])
+  @@index([updatedAt])
+}
+
+model ProjectMembership {
+  id         String            @id @default(cuid())
+  projectId  String
+  userId     String
+  role       String
+  permission ProjectPermission @default(EXECUTOR)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@index([projectId, permission])
+}
+
+model Task {
+  id              String         @id @default(cuid())
+  projectId       String
+  createdByUserId String
+  title           String
+  description     String         @default("")
+  status          TaskStatus     @default(TODO)
+  priority        TaskPriority   @default(MEDIUM)
+  timingMode      TaskTimingMode @default(DEADLINE)
+  dueAt           DateTime?
+  startsAt        DateTime?
+  endsAt          DateTime?
+  calendarTone    CalendarTone   @default(PRIMARY)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  project         Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy       User           @relation("TaskCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  assignees       TaskAssignee[]
+
+  @@index([projectId, status])
+  @@index([projectId, dueAt])
+  @@index([projectId, startsAt])
+  @@index([createdByUserId])
+}
+
+model TaskAssignee {
+  taskId     String
+  userId     String
+  assignedAt DateTime @default(now())
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
+}
+
+model UserSettings {
+  userId                String   @id
+  timezone              String   @default("Europe/Kyiv")
+  taskAssignmentEmails  Boolean  @default(true)
+  dueDateReminderEmails Boolean  @default(true)
+  projectUpdateEmails   Boolean  @default(false)
+  weeklySummaryEmails   Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Plan {
+  id            String         @id @default(cuid())
+  code          PlanCode       @unique
+  name          String
+  description   String         @default("")
+  priceMonthly  Int
+  currency      String         @default("usd")
+  taskLimit     Int?
+  projectLimit  Int?
+  memberLimit   Int?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                   String             @id @default(cuid())
+  userId               String             @unique
+  planId               String
+  status               SubscriptionStatus @default(ACTIVE)
+  stripeCustomerId     String?            @unique
+  stripeSubscriptionId String?            @unique
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean            @default(false)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan                 Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([planId, status])
+}
+
+model StripeEvent {
+  id          String    @id
+  type        String
+  payload     Json
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([type])
+  @@index([processedAt])
+}

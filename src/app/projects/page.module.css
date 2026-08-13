@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-3);
 }
 
 .tabs {
@@ -31,17 +31,32 @@
 .projectGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--space-2);
 }
 
 .projectCard {
-  padding: 20px;
+  padding: var(--card-padding);
   cursor: pointer;
-  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 
-.projectCard:hover { border-color: #a5b4fc; box-shadow: 0 10px 26px rgba(99, 102, 241, 0.11); transform: translateY(-2px); }
-.projectCard:focus-visible { outline: 3px solid rgba(99, 102, 241, 0.2); outline-offset: 2px; }
+.projectCard:hover {
+  border-color: #a5b4fc;
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-2px);
+}
+.projectCard:focus-visible {
+  outline: 3px solid rgba(99, 102, 241, 0.2);
+  outline-offset: 2px;
+}
+
+.selectedProject {
+  border-color: #818cf8;
+  box-shadow: inset 0 0 0 1px #818cf8;
+}
 
 .projectHeader,
 .projectFooter,
@@ -49,6 +64,79 @@
 .projectMeta {
   display: flex;
   align-items: center;
+}
+
+.projectActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.projectTitleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.projectTitleRow h2 {
+  min-width: 0;
+  margin-top: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roleBadge {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.roleowner {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.roleadmin {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.roleexecutor {
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.selectProjectButton,
+.selectedBadge {
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.selectProjectButton {
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #4f46e5;
+  cursor: pointer;
+}
+
+.selectProjectButton:hover {
+  border-color: #a5b4fc;
+  background: #e0e7ff;
+}
+
+.selectedBadge {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
 }
 
 .projectHeader,
@@ -68,17 +156,54 @@
   place-items: center;
 }
 
-.purple { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
-.orange { background: linear-gradient(135deg, #f59e0b, #fb7185); }
-.green { background: linear-gradient(135deg, #22c55e, #14b8a6); }
-.blue { background: linear-gradient(135deg, #3b82f6, #6366f1); }
-.rose { background: linear-gradient(135deg, #f43f5e, #a855f7); }
-.cyan { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
+.purple {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+}
+.orange {
+  background: linear-gradient(135deg, #f59e0b, #fb7185);
+}
+.green {
+  background: linear-gradient(135deg, #22c55e, #14b8a6);
+}
+.blue {
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+}
+.rose {
+  background: linear-gradient(135deg, #f43f5e, #a855f7);
+}
+.cyan {
+  background: linear-gradient(135deg, #06b6d4, #3b82f6);
+}
 
-.editIconButton { display: grid; width: 34px; height: 34px; border-radius: 9px; color: #64748b; place-items: center; transition: background-color 150ms ease, color 150ms ease, transform 150ms ease; }
-.editIconButton svg { width: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-.editIconButton:hover { background: #eef2ff; color: #4f46e5; transform: translateY(-1px); }
-.editIconButton:focus-visible { outline: 3px solid rgba(99, 102, 241, .2); outline-offset: 2px; }
+.editIconButton {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #64748b;
+  place-items: center;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+.editIconButton svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.editIconButton:hover {
+  background: #eef2ff;
+  color: #4f46e5;
+  transform: translateY(-1px);
+}
+.editIconButton:focus-visible {
+  outline: 3px solid rgba(99, 102, 241, 0.2);
+  outline-offset: 2px;
+}
 
 .projectCard h2 {
   margin-top: 17px;
@@ -95,7 +220,7 @@
 }
 
 .progressHeading {
-  margin: 20px 0 8px;
+  margin: var(--space-3) 0 var(--space-1);
   color: var(--color-text--gray);
   font-size: 10px;
 }
@@ -105,7 +230,7 @@
 }
 
 .projectFooter {
-  margin-top: 20px;
+  margin-top: var(--space-3);
 }
 
 .projectMeta {

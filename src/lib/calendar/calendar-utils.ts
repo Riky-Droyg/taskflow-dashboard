@@ -24,14 +24,17 @@ export function createCalendarGrid(month: Date, today = new Date()): CalendarCel
     return {
       date: toDateKey(date),
       dayNumber: date.getDate(),
-      isCurrentMonth: date.getMonth() === month.getMonth() && date.getFullYear() === month.getFullYear(),
+      isCurrentMonth:
+        date.getMonth() === month.getMonth() && date.getFullYear() === month.getFullYear(),
       isToday: toDateKey(date) === toDateKey(today),
     };
   });
 }
 
 export function formatSelectedDate(date: string) {
-  return new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date(`${date}T12:00:00`));
+  return new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(
+    new Date(`${date}T12:00:00`),
+  );
 }
 
 export function formatDuration(startTime: string, endTime: string) {

@@ -20,7 +20,12 @@ export default function UpcomingSchedule({ events }: UpcomingScheduleProps) {
 
       <div className={s.scheduleList}>
         {events.map((event) => (
-          <button className={s.scheduleItem} type="button" key={event.id} onClick={() => router.push("/calendar")}>
+          <button
+            className={s.scheduleItem}
+            type="button"
+            key={event.id}
+            onClick={() => router.push("/calendar")}
+          >
             <time className={s.time}>{event.time}</time>
             <p className={s.eventTitle}>{event.title}</p>
             <span className={s.duration}>{event.duration}</span>

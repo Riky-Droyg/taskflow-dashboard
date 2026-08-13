@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  ResponsiveContainer,
-} from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
 
 import s from "./TaskOverview.module.css";
 import type { TaskOverviewPoint } from "@/types/taskflow";
@@ -25,15 +18,18 @@ export default function TaskOverview({ data }: TaskOverviewProps) {
       <div className={s.header}>
         <h2 className={s.title}>Task Overview</h2>
 
-        <button className={s.periodButton} type="button" onClick={() => setPeriodIndex((current) => (current + 1) % periods.length)}>{periods[periodIndex]}</button>
+        <button
+          className={s.periodButton}
+          type="button"
+          onClick={() => setPeriodIndex((current) => (current + 1) % periods.length)}
+        >
+          {periods[periodIndex]}
+        </button>
       </div>
 
       <div className={s.chart}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={data}
-            margin={{ top: 8, right: 8, bottom: 0, left: 8 }}
-          >
+          <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <CartesianGrid vertical={false} stroke="#E2E8F0" />
 
             <XAxis

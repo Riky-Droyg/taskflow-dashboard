@@ -1,13 +1,13 @@
 .currentPage {
-    display: flex;
-    font-size: 20px;
-    font-weight: bold;
-    color: black;
-    align-items: center;
+  display: flex;
+  font-size: 20px;
+  font-weight: bold;
+  color: black;
+  align-items: center;
 }
 
 @media (max-width: 520px) {
-    .currentPage {
-        display: none;
-    }
+  .currentPage {
+    display: none;
+  }
 }

@@ -4,7 +4,7 @@
   width: 100%;
   min-width: 0;
   min-height: 285px;
-  padding: 20px;
+  padding: var(--card-padding);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: var(--space-2);
 }
 
 .title {

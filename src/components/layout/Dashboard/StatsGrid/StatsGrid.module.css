@@ -1,8 +1,8 @@
 .wrapper {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 20px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 @media (max-width: 1060px) {
@@ -13,7 +13,7 @@
 
 @media (max-width: 420px) {
   .wrapper {
-    gap: 10px;
-    margin-bottom: 14px;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
   }
 }

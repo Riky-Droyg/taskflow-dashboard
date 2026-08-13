@@ -6,57 +6,63 @@ import SidebarItem from "./SidebarItem/SidebarItem";
 import SidebarAccount from "./SidebarAccount/SidebarAccount";
 import { sidebarItems, testDataAccount } from "@/app/main.config";
 function Sidebar() {
-    const pathname = usePathname();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    const itemsMenu = sidebarItems.map((el) => (
-        <SidebarItem
-            key={el.href}
-            text={el.title}
-            href={el.href}
-            isActive={pathname === el.href}
-            onNavigate={() => setIsMenuOpen(false)}
-        />
-    ));
+  const itemsMenu = sidebarItems.map((el) => (
+    <SidebarItem
+      key={el.href}
+      text={el.title}
+      href={el.href}
+      isActive={pathname === el.href}
+      onNavigate={() => setIsMenuOpen(false)}
+    />
+  ));
 
-    return (
-        <aside className={`${s.sidebar} ${isMenuOpen ? s.sidebarOpen : ""}`}>
-            <div className={s.topRow}>
-                <div className={s.logo}>
-                    <svg width="131" height="28" aria-hidden="true">
-                        <use href="/icons/sprite.svg#logo" />
-                    </svg>
-                </div>
+  return (
+    <aside className={`${s.sidebar} ${isMenuOpen ? s.sidebarOpen : ""}`}>
+      <div className={s.topRow}>
+        <div className={s.logo}>
+          <svg width="131" height="28" aria-hidden="true">
+            <use href="/icons/sprite.svg#logo" />
+          </svg>
+        </div>
 
-                <button
-                    className={s.menuButton}
-                    type="button"
-                    aria-label="Toggle navigation menu"
-                    aria-expanded={isMenuOpen}
-                    onClick={() => setIsMenuOpen((current) => !current)}
-                >
-                    <span />
-                    <span />
-                    <span />
-                </button>
-            </div>
+        <button
+          className={s.menuButton}
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded={isMenuOpen}
+          onClick={() => setIsMenuOpen((current) => !current)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+      </div>
 
-            <div className={s.navigationContent}>
-                <nav className={s.items} aria-label="Main navigation">
-                    {itemsMenu}
-                </nav>
+      <div className={s.navigationContent}>
+        <nav className={s.items} aria-label="Main navigation">
+          {itemsMenu}
+        </nav>
 
-                <div className={s.upgradeCard}>
-                    <h2>Upgrade to Pro</h2>
-                    <p>Unlock all features and boost your productivity.</p>
-                    <button type="button" onClick={() => window.alert("The Pro plan will become available after billing is connected.")}>Upgrade Now</button>
-                </div>
+        <div className={s.upgradeCard}>
+          <h2>Upgrade to Pro</h2>
+          <p>Unlock all features and boost your productivity.</p>
+          <button
+            type="button"
+            onClick={() =>
+              window.alert("The Pro plan will become available after billing is connected.")
+            }
+          >
+            Upgrade Now
+          </button>
+        </div>
 
-                <SidebarAccount name={testDataAccount.name} mail={testDataAccount.mail} />
-            </div>
-
-        </aside>
-    );
+        <SidebarAccount name={testDataAccount.name} mail={testDataAccount.mail} />
+      </div>
+    </aside>
+  );
 }
 
 export default Sidebar;

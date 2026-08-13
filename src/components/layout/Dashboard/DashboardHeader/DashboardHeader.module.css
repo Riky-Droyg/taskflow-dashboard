@@ -33,7 +33,9 @@
   color: white;
   font-size: 14px;
   font-weight: 700;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .button:hover {

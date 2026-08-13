@@ -11,7 +11,11 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 
 .wrapper:hover {
@@ -26,7 +30,6 @@
   outline: 3px solid rgba(99, 102, 241, 0.16);
   outline-offset: 1px;
 }
-
 
 .content {
   min-width: 0;
@@ -53,47 +56,12 @@
 }
 
 .status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   min-width: 82px;
-  min-height: 24px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 10px;
-  line-height: 1;
-  white-space: nowrap;
   transition: transform 150ms ease;
 }
 
 .wrapper:hover .status {
   transform: translateX(-2px);
-}
-
-.dueToday {
-  background: #fff7ed;
-  color: #c2410c;
-}
-
-.overdue,
-.blocked {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.inProgress {
-  background: #fef3c7;
-  color: #b7791f;
-}
-
-.completed {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.toDo {
-  background: #eef2ff;
-  color: #4f46e5;
 }
 
 @media (max-width: 560px) {

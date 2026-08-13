@@ -128,7 +128,9 @@
     min-height: calc(100dvh - 80px);
     padding-top: 24px;
     opacity: 0;
-    transition: opacity 140ms ease, visibility 140ms ease;
+    transition:
+      opacity 140ms ease,
+      visibility 140ms ease;
   }
 
   .sidebarOpen .navigationContent {

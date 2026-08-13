@@ -300,8 +300,6 @@ export default function SettingsWorkspace({
   }
 
   function renderSecurity() {
-    const passwordValid =
-      newPassword.length >= 8 && newPassword === confirmPassword && Boolean(currentPassword);
     return (
       <div className={s.settingsContent}>
         <section className={`${ui.card} ${s.settingsCard}`}>
@@ -338,7 +336,7 @@ export default function SettingsWorkspace({
         <section className={`${ui.card} ${s.settingsCard}`}>
           <div className={s.cardHeader}>
             <h2>Change password</h2>
-            <p>Use at least eight characters for your new password.</p>
+            <p>Available after authentication and backend connection.</p>
           </div>
           <div className={s.formGrid}>
             <label className={s.fullWidth}>
@@ -374,15 +372,10 @@ export default function SettingsWorkspace({
             <button
               className={s.saveButton}
               type="button"
-              disabled={!passwordValid}
-              onClick={() => {
-                setCurrentPassword("");
-                setNewPassword("");
-                setConfirmPassword("");
-                setMessage("Password change is validated and ready for backend connection.");
-              }}
+              disabled
+              title="Available after backend connection"
             >
-              Update password
+              Available after backend connection
             </button>
           </footer>
         </section>
@@ -395,7 +388,7 @@ export default function SettingsWorkspace({
       <section className={`${ui.card} ${s.settingsCard}`}>
         <div className={s.cardHeader}>
           <h2>Billing plan</h2>
-          <p>Manage the locally selected workspace plan.</p>
+          <p>Billing management will become available after backend connection.</p>
         </div>
         <div className={s.planCard}>
           <div>
@@ -410,13 +403,10 @@ export default function SettingsWorkspace({
           <button
             className={plan === "Free" ? s.saveButton : s.disconnectButton}
             type="button"
-            onClick={() => {
-              const next = plan === "Free" ? "Pro" : "Free";
-              setPlan(next);
-              persist({ plan: next }, `Plan changed to ${next} locally.`);
-            }}
+            disabled
+            title="Available after backend connection"
           >
-            {plan === "Free" ? "Switch to Pro" : "Downgrade to Free"}
+            Available after backend connection
           </button>
         </div>
       </section>

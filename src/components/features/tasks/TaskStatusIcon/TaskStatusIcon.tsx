@@ -15,5 +15,9 @@ export default function TaskStatusIcon({ type }: TaskStatusIconProps) {
   }
 
   const glyph = type === "progress" ? "▶" : type === "completed" ? "✓" : "!";
-  return <span className={s.glyph} aria-hidden="true">{glyph}</span>;
+  return (
+    <span className={s.glyph} aria-hidden="true">
+      {glyph}
+    </span>
+  );
 }
