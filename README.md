@@ -12,6 +12,10 @@ TaskFlow is a server-backed Next.js dashboard for project, team, task and calend
 
 Never use the local or test database as staging. Never run `prisma migrate reset` against staging or production.
 
+## Local email preview
+
+Run `npm run dev:mail`, then open [http://localhost:8025](http://localhost:8025). Verification, password-reset and invitation emails stay entirely on your machine. Use `npm run mail:up`/`npm run mail:down` when you want to control the inbox separately.
+
 TaskFlow is a responsive SaaS-style task and project management application built with Next.js. Authentication and every primary workspace use PostgreSQL through authenticated server boundaries.
 
 ## Stack

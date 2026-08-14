@@ -34,6 +34,7 @@ export default function MultiSelect({
   }, [isOpen]);
   function toggle(value: string) {
     onChange(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
+    if (window.matchMedia("(max-width: 520px)").matches) setIsOpen(false);
   }
   const optionFor = (value: string) => options.find((option) => option.value === value);
   return (

@@ -11,9 +11,11 @@ const schema = z
     DIRECT_URL: z.string().min(1),
     BETTER_AUTH_SECRET: z.string().min(32),
     BETTER_AUTH_URL: z.string().url(),
-    EMAIL_PROVIDER: z.enum(["development", "resend"]).default("development"),
+    EMAIL_PROVIDER: z.enum(["development", "mailpit", "resend"]).default("development"),
     EMAIL_FROM: optionalString(z.string().email()),
     RESEND_API_KEY: optionalString(z.string().min(1)),
+    SMTP_HOST: z.string().min(1).default("localhost"),
+    SMTP_PORT: z.coerce.number().int().positive().default(1025),
     SENTRY_DSN: optionalString(z.string().url()),
   })
   .superRefine((value, context) => {
@@ -43,5 +45,7 @@ export const env = schema.parse({
   EMAIL_PROVIDER: process.env.EMAIL_PROVIDER,
   EMAIL_FROM: process.env.EMAIL_FROM,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
+  SMTP_HOST: process.env.SMTP_HOST,
+  SMTP_PORT: process.env.SMTP_PORT,
   SENTRY_DSN: process.env.SENTRY_DSN,
 });

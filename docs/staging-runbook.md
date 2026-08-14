@@ -12,7 +12,7 @@
 - `EMAIL_FROM`: verified sender address
 - `RESEND_API_KEY`: staging-specific Resend key
 
-Optional: `SENTRY_DSN`. The project exposes an adapter boundary, but the Sentry SDK is intentionally not installed yet.
+Optional: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN`. The official Sentry SDK is installed but remains disabled when no DSN is configured. `SENTRY_AUTH_TOKEN` enables source-map upload during the staging build.
 
 ## Deployment
 

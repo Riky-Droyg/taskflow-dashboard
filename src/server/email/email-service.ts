@@ -1,5 +1,6 @@
 import { env } from "@/server/env";
 import { logger } from "@/server/observability/logger";
+import nodemailer from "nodemailer";
 
 export type EmailMessage = {
   to: string;
@@ -13,6 +14,18 @@ export async function sendEmail(message: EmailMessage) {
   if (env.EMAIL_PROVIDER === "development") {
     logger.info("development_email_suppressed", { category: message.category });
     return { delivered: false, provider: "development" as const };
+  }
+  if (env.EMAIL_PROVIDER === "mailpit") {
+    const transport = nodemailer.createTransport({ host: env.SMTP_HOST, port: env.SMTP_PORT });
+    await transport.sendMail({
+      from: env.EMAIL_FROM ?? "taskflow@localhost.test",
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+    logger.info("email_delivered", { category: message.category, provider: "mailpit" });
+    return { delivered: true, provider: "mailpit" as const };
   }
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",

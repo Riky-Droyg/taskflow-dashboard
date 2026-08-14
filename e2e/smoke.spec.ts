@@ -13,15 +13,27 @@ test("demo user can open all server-backed workspaces", async ({ page }) => {
   for (const route of ["projects", "team", "tasks", "calendar", "dashboard", "settings"]) {
     await page.goto(`/${route}`);
     await expect(page.locator("main").last()).toBeVisible();
+    expect(
+      await page.locator("html").evaluate((element) => element.scrollWidth <= element.clientWidth),
+    ).toBe(true);
   }
 });
 
-test("task can be created, edited and deleted", async ({ page }, testInfo) => {
-  test.setTimeout(60_000);
-  test.skip(
-    testInfo.project.name !== "chromium",
-    "CRUD is covered once; navigation covers mobile rendering.",
+test("password recovery keeps account existence private", async ({ page }) => {
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill("oleksandr@mail.com");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "If an account exists for this email, a reset link has been sent.",
   );
+  await page.goto("/reset-password?error=INVALID_TOKEN");
+  await expect(page.locator("p[role='alert']")).toHaveText(
+    "This reset link is invalid or expired.",
+  );
+});
+
+test("task can be created, edited and deleted", async ({ page }) => {
+  test.setTimeout(60_000);
   await signIn(page);
   await page.goto("/tasks?project=All");
 
