@@ -14,6 +14,10 @@ import {
 import { taskInputSchema } from "@/server/validation/task";
 import type { ServerTaskDraft } from "@/types/server-task";
 import { internalActionError } from "./internal-action-error";
+import {
+  OptimisticConflictError,
+  parseExpectedUpdatedAt,
+} from "@/server/concurrency/optimistic-lock";
 
 const status = {
   "To Do": "TODO",
@@ -53,6 +57,8 @@ function failure(error: unknown): ActionResult<never> {
         message: error.message,
       },
     };
+  if (error instanceof OptimisticConflictError)
+    return { success: false, error: { code: "CONFLICT", message: error.message } };
   return internalActionError(
     "task_action_failed",
     error,
@@ -100,17 +106,23 @@ export async function createTaskAction(
 export async function updateTaskAction(
   taskId: string,
   draft: ServerTaskDraft,
+  expectedUpdatedAt: string,
 ): Promise<ActionResult> {
   const parsed = validate(draft);
   if (!parsed.success) return { success: false, error: parsed.error };
   try {
     const actor = await requireActionUser();
-    await updateTaskForActor(actor.id, taskId, {
-      ...parsed.data,
-      dueAt: parsed.data.dueAt ?? null,
-      startsAt: parsed.data.startsAt ?? null,
-      endsAt: parsed.data.endsAt ?? null,
-    });
+    await updateTaskForActor(
+      actor.id,
+      taskId,
+      {
+        ...parsed.data,
+        dueAt: parsed.data.dueAt ?? null,
+        startsAt: parsed.data.startsAt ?? null,
+        endsAt: parsed.data.endsAt ?? null,
+      },
+      parseExpectedUpdatedAt(expectedUpdatedAt, "task"),
+    );
     refresh();
     return { success: true, data: undefined };
   } catch (error) {
@@ -121,10 +133,16 @@ export async function updateTaskAction(
 export async function updateTaskStatusAction(
   taskId: string,
   nextStatus: ServerTaskDraft["status"],
+  expectedUpdatedAt: string,
 ): Promise<ActionResult> {
   try {
     const actor = await requireActionUser();
-    await updateTaskStatusForActor(actor.id, taskId, status[nextStatus]);
+    await updateTaskStatusForActor(
+      actor.id,
+      taskId,
+      status[nextStatus],
+      parseExpectedUpdatedAt(expectedUpdatedAt, "task"),
+    );
     refresh();
     return { success: true, data: undefined };
   } catch (error) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ConfirmModal from "@/components/ui/ConfirmModal/ConfirmModal";
 import TeamListView from "@/components/features/team/TeamListView";
@@ -26,35 +26,26 @@ import type { ServerInvitation } from "@/types/server-invitation";
 type Screen = { mode: "list" } | { mode: "members" } | { mode: "details"; projectId: string };
 type FormState = { member?: ServerProjectMember } | null;
 
-function sharedMembers(teams: ServerTeam[]): SharedMember[] {
-  const values = new Map<string, SharedMember>();
-  for (const team of teams)
-    for (const member of team.members) {
-      const current = values.get(member.id);
-      const project = { id: team.id, name: team.name };
-      if (current) current.sharedProjects.push(project);
-      else
-        values.set(member.id, {
-          id: member.id,
-          name: member.name,
-          email: member.email,
-          image: member.image,
-          jobTitle: member.jobTitle,
-          initials: member.initials,
-          sharedProjects: [project],
-        });
-    }
-  return [...values.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
-
 export default function TeamWorkspace({
   initialTeams,
   initialProjectId,
   initialInvitations,
+  initialProjectMembers,
+  initialProjectMembersCursor,
+  initialProjectMembersTotal,
+  initialSharedMembers,
+  initialSharedMembersCursor,
+  initialSharedMembersTotal,
 }: {
   initialTeams: ServerTeam[];
   initialProjectId?: string;
   initialInvitations: ServerInvitation[];
+  initialProjectMembers: ServerProjectMember[];
+  initialProjectMembersCursor: string | null;
+  initialProjectMembersTotal: number;
+  initialSharedMembers: SharedMember[];
+  initialSharedMembersCursor: string | null;
+  initialSharedMembersTotal: number;
 }) {
   const router = useRouter();
   const [screen, setScreen] = useState<Screen>(
@@ -69,14 +60,12 @@ export default function TeamWorkspace({
   const [pending, startTransition] = useTransition();
   const team =
     screen.mode === "details" ? initialTeams.find(({ id }) => id === screen.projectId) : undefined;
-  const members = useMemo(() => sharedMembers(initialTeams), [initialTeams]);
 
   useEffect(() => {
     if (initialProjectId) void setActiveProjectAction(initialProjectId);
   }, [initialProjectId]);
 
   const openTeam = (projectId: string) => {
-    setScreen({ mode: "details", projectId });
     startTransition(async () => {
       const result = await setActiveProjectAction(projectId);
       if (!result.success) return setError(result.error.message);
@@ -102,12 +91,22 @@ export default function TeamWorkspace({
   };
 
   if (screen.mode === "members")
-    return <MembersView members={members} onBack={() => setScreen({ mode: "list" })} />;
+    return (
+      <MembersView
+        initialMembers={initialSharedMembers}
+        initialNextCursor={initialSharedMembersCursor}
+        initialTotal={initialSharedMembersTotal}
+        onBack={() => setScreen({ mode: "list" })}
+      />
+    );
   if (team)
     return (
       <>
         <TeamDetailsView
           team={team}
+          initialMembers={initialProjectMembers}
+          initialNextCursor={initialProjectMembersCursor}
+          initialTotal={initialProjectMembersTotal}
           pending={pending}
           error={error}
           onBack={closeTeam}
@@ -135,7 +134,10 @@ export default function TeamWorkspace({
             onSave={(value) =>
               run(() =>
                 form.member
-                  ? updateProjectMemberAction(team.id, form.member.membershipId, value)
+                  ? updateProjectMemberAction(team.id, form.member.membershipId, {
+                      role: value.role,
+                      permission: value.permission,
+                    })
                   : addProjectMemberAction(team.id, value),
               )
             }

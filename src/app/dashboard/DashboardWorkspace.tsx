@@ -276,7 +276,7 @@ export default function DashboardWorkspace({
           onClose={() => setEditing(null)}
           onSubmit={(value) =>
             run(
-              () => updateTaskAction(editing.id, value),
+              () => updateTaskAction(editing.id, value, editing.updatedAt),
               () => setEditing(null),
             )
           }

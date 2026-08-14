@@ -8,6 +8,7 @@ import {
   cancelProjectInvitation,
   createProjectInvitation,
   listProjectInvitations,
+  MAX_VISIBLE_PENDING_INVITATIONS,
   resendProjectInvitation,
 } from "./invitation-service";
 
@@ -168,5 +169,23 @@ describe("project invitation lifecycle", () => {
       }),
     ).toBe(1);
     await prisma.user.delete({ where: { id: concurrentUser.id } });
+  });
+
+  it("bounds the pending invitation projection", async () => {
+    const batch = `bounded-${suffix}`;
+    await prisma.projectInvitation.createMany({
+      data: Array.from({ length: MAX_VISIBLE_PENDING_INVITATIONS + 5 }, (_, index) => ({
+        projectId,
+        email: `${batch}-${index}@example.test`,
+        role: "Contributor",
+        permission: ProjectPermission.EXECUTOR,
+        tokenHash: `${batch}-${index}`,
+        invitedByUserId: users.owner.id,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      })),
+    });
+
+    const invitations = await listProjectInvitations(users.owner.id, [projectId]);
+    expect(invitations).toHaveLength(MAX_VISIBLE_PENDING_INVITATIONS);
   });
 });

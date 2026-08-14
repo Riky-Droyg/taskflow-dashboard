@@ -20,6 +20,7 @@
     "db:studio": "prisma studio",
     "mail:up": "docker compose up -d mailpit",
     "mail:down": "docker compose stop mailpit",
+    "load:smoke": "k6 run load/k6-smoke.js",
     "dev:mail": "docker compose up -d mailpit && EMAIL_PROVIDER=mailpit EMAIL_FROM=taskflow@localhost.test next dev --webpack",
     "sprite": "svg-sprite --symbol --dest=public/icons --symbol-dest=. --symbol-sprite=sprite.svg 'src/assets/icons/**/*.svg'"
   },

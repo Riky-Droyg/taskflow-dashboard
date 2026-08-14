@@ -5,6 +5,6 @@ describe("authentication rate limits", () => {
   it("applies stricter limits to sensitive endpoints", () => {
     expect(authRateLimit.customRules["/sign-in/email"].max).toBeLessThan(authRateLimit.max);
     expect(authRateLimit.customRules["/request-password-reset"].max).toBe(3);
-    expect(authRateLimit.storage).toBe("memory");
+    expect(authRateLimit.storage).toBe("database");
   });
 });

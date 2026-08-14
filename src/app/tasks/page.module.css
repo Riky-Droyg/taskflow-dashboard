@@ -385,6 +385,13 @@
   }
 }
 
+.paginationRow {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
 @media (max-width: 520px) {
   .taskForm {
     grid-template-columns: 1fr;

@@ -4,6 +4,8 @@ import { prisma } from "@/server/db/prisma";
 import { MembershipDomainError, assertCanAddMember } from "@/server/memberships/membership-service";
 import { hashInvitationToken, normalizeInvitationEmail } from "./invitation-token";
 
+export const MAX_VISIBLE_PENDING_INVITATIONS = 100;
+
 export async function createProjectInvitation(
   actorUserId: string,
   projectId: string,
@@ -63,7 +65,8 @@ export async function listProjectInvitations(actorUserId: string, projectIds: st
       expiresAt: true,
       createdAt: true,
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: MAX_VISIBLE_PENDING_INVITATIONS,
   });
 }
 

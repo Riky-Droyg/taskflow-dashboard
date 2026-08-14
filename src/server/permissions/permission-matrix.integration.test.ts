@@ -41,6 +41,16 @@ let outsideProjectId = "";
 let assignedTaskId = "";
 let unassignedTaskId = "";
 
+async function taskVersion(id: string) {
+  return (await prisma.task.findUniqueOrThrow({ where: { id }, select: { updatedAt: true } }))
+    .updatedAt;
+}
+
+async function projectVersion(id: string) {
+  return (await prisma.project.findUniqueOrThrow({ where: { id }, select: { updatedAt: true } }))
+    .updatedAt;
+}
+
 const taskInput = (targetProjectId: string, assigneeIds: string[], title: string): TaskWrite => ({
   projectId: targetProjectId,
   title,
@@ -110,20 +120,30 @@ describe("permission integration matrix", () => {
 
   it("allows only Owner to edit and archive a project", async () => {
     await expect(
-      updateProjectForActor(ids.admin, projectId, {
-        name: "Forbidden rename",
-        description: "",
-        color: "purple",
-      }),
+      updateProjectForActor(
+        ids.admin,
+        projectId,
+        {
+          name: "Forbidden rename",
+          description: "",
+          color: "purple",
+        },
+        await projectVersion(projectId),
+      ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect((await prisma.project.findUnique({ where: { id: projectId } }))?.name).toBe(
       "Permission Matrix",
     );
-    await updateProjectForActor(ids.owner, projectId, {
-      name: "Permission Matrix Updated",
-      description: "Updated",
-      color: "green",
-    });
+    await updateProjectForActor(
+      ids.owner,
+      projectId,
+      {
+        name: "Permission Matrix Updated",
+        description: "Updated",
+        color: "green",
+      },
+      await projectVersion(projectId),
+    );
     await setProjectStatusForActor(ids.owner, projectId, ProjectStatus.ARCHIVED);
     expect(await prisma.project.findUnique({ where: { id: projectId } })).toMatchObject({
       name: "Permission Matrix Updated",
@@ -172,8 +192,14 @@ describe("permission integration matrix", () => {
       ids.executor,
       assignedTaskId,
       taskInput(projectId, [ids.executor], "Executor edited assigned task"),
+      await taskVersion(assignedTaskId),
     );
-    await updateTaskStatusForActor(ids.executor, assignedTaskId, TaskStatus.IN_PROGRESS);
+    await updateTaskStatusForActor(
+      ids.executor,
+      assignedTaskId,
+      TaskStatus.IN_PROGRESS,
+      await taskVersion(assignedTaskId),
+    );
     expect(await prisma.task.findUnique({ where: { id: assignedTaskId } })).toMatchObject({
       title: "Executor edited assigned task",
       status: TaskStatus.IN_PROGRESS,
@@ -183,6 +209,7 @@ describe("permission integration matrix", () => {
         ids.executor,
         unassignedTaskId,
         taskInput(projectId, [ids.owner], "Forbidden edit"),
+        await taskVersion(unassignedTaskId),
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(deleteTaskForActor(ids.executor, assignedTaskId)).rejects.toMatchObject({
@@ -197,6 +224,7 @@ describe("permission integration matrix", () => {
         ids.owner,
         assignedTaskId,
         taskInput(outsideProjectId, [ids.outsider], "Cross-project injection"),
+        await taskVersion(assignedTaskId),
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(
@@ -204,11 +232,33 @@ describe("permission integration matrix", () => {
         ids.owner,
         assignedTaskId,
         taskInput(projectId, [ids.outsider], "Invalid assignee"),
+        await taskVersion(assignedTaskId),
       ),
     ).rejects.toMatchObject({ code: "CONFLICT" });
     expect(await prisma.task.findUnique({ where: { id: assignedTaskId } })).toMatchObject({
       projectId: before?.projectId,
       title: before?.title,
+    });
+  });
+
+  it("rejects a stale task edit without overwriting the newer version", async () => {
+    const staleVersion = await taskVersion(assignedTaskId);
+    await updateTaskForActor(
+      ids.owner,
+      assignedTaskId,
+      taskInput(projectId, [ids.executor], "Fresh task version"),
+      staleVersion,
+    );
+    await expect(
+      updateTaskForActor(
+        ids.owner,
+        assignedTaskId,
+        taskInput(projectId, [ids.executor], "Stale overwrite"),
+        staleVersion,
+      ),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(await prisma.task.findUnique({ where: { id: assignedTaskId } })).toMatchObject({
+      title: "Fresh task version",
     });
   });
 

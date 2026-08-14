@@ -1,6 +1,8 @@
 import type { Prisma, TaskPriority, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { TaskDomainError } from "@/server/tasks/task-domain";
+import { OptimisticConflictError } from "@/server/concurrency/optimistic-lock";
+import { pageSize, toCursorPage } from "@/server/pagination/cursor-page";
 
 export interface TaskQuery {
   projectId?: string;
@@ -36,6 +38,37 @@ export function listTasksForUser(userId: string, query: TaskQuery = {}) {
     include: includeTask,
     orderBy: [{ dueAt: "asc" }, { updatedAt: "desc" }],
   });
+}
+
+export async function listTasksPageForUser(
+  userId: string,
+  query: TaskQuery = {},
+  pagination: { cursor?: string | null; limit?: number } = {},
+) {
+  const limit = pageSize(pagination.limit);
+  const rows = await prisma.task.findMany({
+    where: {
+      projectId: query.projectId,
+      project: { memberships: { some: { userId } } },
+      status: query.status,
+      priority: query.priority,
+      assignees: query.assigneeUserId ? { some: { userId: query.assigneeUserId } } : undefined,
+      ...(query.search
+        ? {
+            OR: [
+              { title: { contains: query.search, mode: "insensitive" as const } },
+              { description: { contains: query.search, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    },
+    include: includeTask,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    cursor: pagination.cursor ? { id: pagination.cursor } : undefined,
+    skip: pagination.cursor ? 1 : 0,
+    take: limit + 1,
+  });
+  return toCursorPage(rows, limit);
 }
 
 export function listTasksForProject(
@@ -100,11 +133,16 @@ export async function createTask(createdByUserId: string, input: TaskWrite) {
   });
 }
 
-export async function updateTask(taskId: string, input: TaskWrite, canChangeAssignees: boolean) {
+export async function updateTask(
+  taskId: string,
+  input: TaskWrite,
+  canChangeAssignees: boolean,
+  expectedUpdatedAt: Date,
+) {
   const assigneeIds = await validateTaskAssignees(input.projectId, input.assigneeIds);
   return prisma.$transaction(async (transaction) => {
-    const task = await transaction.task.update({
-      where: { id: taskId },
+    const result = await transaction.task.updateMany({
+      where: { id: taskId, updatedAt: expectedUpdatedAt },
       data: {
         projectId: input.projectId,
         title: input.title,
@@ -118,6 +156,7 @@ export async function updateTask(taskId: string, input: TaskWrite, canChangeAssi
         calendarTone: input.calendarTone,
       },
     });
+    if (result.count !== 1) throw new OptimisticConflictError("task");
     if (canChangeAssignees) {
       await transaction.taskAssignee.deleteMany({ where: { taskId } });
       await transaction.taskAssignee.createMany({
@@ -125,12 +164,20 @@ export async function updateTask(taskId: string, input: TaskWrite, canChangeAssi
         skipDuplicates: true,
       });
     }
-    return task;
+    return transaction.task.findUniqueOrThrow({ where: { id: taskId }, include: includeTask });
   });
 }
 
-export function updateTaskStatus(taskId: string, status: TaskStatus) {
-  return prisma.task.update({ where: { id: taskId }, data: { status } });
+export async function updateTaskStatus(
+  taskId: string,
+  status: TaskStatus,
+  expectedUpdatedAt: Date,
+) {
+  const result = await prisma.task.updateMany({
+    where: { id: taskId, updatedAt: expectedUpdatedAt },
+    data: { status },
+  });
+  if (result.count !== 1) throw new OptimisticConflictError("task");
 }
 export function deleteTask(taskId: string) {
   return prisma.task.delete({ where: { id: taskId } });

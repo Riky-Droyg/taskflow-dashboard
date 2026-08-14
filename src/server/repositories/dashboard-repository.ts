@@ -11,7 +11,9 @@ export async function getDashboardSummary(userId: string, projectId?: string) {
   const todayEnd = new Date(now);
   todayEnd.setHours(23, 59, 59, 999);
 
-  const [total, grouped, overdue, dueToday, recent] = await prisma.$transaction([
+  // These are independent, read-only projections. A transaction would pin all queries to one
+  // pg client and Prisma's adapter may execute the batch concurrently on that client.
+  const [total, grouped, overdue, dueToday, recent] = await Promise.all([
     prisma.task.count({ where: { project: projectScope } }),
     prisma.task.groupBy({
       by: ["status"],

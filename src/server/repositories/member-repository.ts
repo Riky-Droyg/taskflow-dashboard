@@ -7,6 +7,88 @@ import {
   MembershipDomainError,
   transferOwnershipWithStore,
 } from "@/server/memberships/membership-service";
+import { pageSize, toCursorPage } from "@/server/pagination/cursor-page";
+
+const memberInclude = { user: true } satisfies Prisma.ProjectMembershipInclude;
+
+export async function listProjectMembersPage(
+  projectId: string,
+  requestingUserId: string,
+  options: { cursor?: string | null; limit?: number; search?: string } = {},
+) {
+  await actorMembership(projectId, requestingUserId);
+  const limit = pageSize(options.limit);
+  const search = options.search?.trim();
+  const where: Prisma.ProjectMembershipWhereInput = {
+    projectId,
+    ...(search
+      ? {
+          OR: [
+            { role: { contains: search, mode: "insensitive" } },
+            { user: { name: { contains: search, mode: "insensitive" } } },
+            { user: { email: { contains: search, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.projectMembership.findMany({
+      where,
+      include: memberInclude,
+      orderBy: [{ permission: "asc" }, { user: { name: "asc" } }, { id: "asc" }],
+      cursor: options.cursor ? { id: options.cursor } : undefined,
+      skip: options.cursor ? 1 : 0,
+      take: limit + 1,
+    }),
+    prisma.projectMembership.count({ where }),
+  ]);
+  return { ...toCursorPage(rows, limit), total };
+}
+
+export async function listSharedMembersPage(
+  requestingUserId: string,
+  options: { cursor?: string | null; limit?: number; search?: string } = {},
+) {
+  const limit = pageSize(options.limit);
+  const search = options.search?.trim();
+  const accessibleProject = { memberships: { some: { userId: requestingUserId } } };
+  const where: Prisma.UserWhereInput = {
+    memberships: { some: { project: accessibleProject } },
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+            { jobTitle: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        jobTitle: true,
+        updatedAt: true,
+        memberships: {
+          where: { project: accessibleProject },
+          select: { project: { select: { id: true, name: true } } },
+          orderBy: { project: { name: "asc" } },
+        },
+      },
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      cursor: options.cursor ? { id: options.cursor } : undefined,
+      skip: options.cursor ? 1 : 0,
+      take: limit + 1,
+    }),
+    prisma.user.count({ where }),
+  ]);
+  return { ...toCursorPage(rows, limit), total };
+}
 
 export function listProjectMembers(projectId: string, requestingUserId: string) {
   return prisma.projectMembership.findMany({

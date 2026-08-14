@@ -27,6 +27,7 @@ export interface ServerProject {
   completedTasks: number;
   totalTasks: number;
   members: ServerProjectMember[];
+  memberCount?: number;
   updatedAt: string;
 }
 

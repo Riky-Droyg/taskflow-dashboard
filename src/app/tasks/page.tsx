@@ -1,7 +1,7 @@
 import TasksWorkspace from "./TasksWorkspace";
 import { requireUser } from "@/server/auth/session";
 import { listProjectsForUser } from "@/server/repositories/project-repository";
-import { listTasksForUser } from "@/server/repositories/task-repository";
+import { listTasksPageForUser } from "@/server/repositories/task-repository";
 import { toServerProject } from "@/server/projects/project-dto";
 import { toServerTask } from "@/server/tasks/task-dto";
 import { resolveServerActiveProjectId } from "@/server/projects/active-project";
@@ -13,8 +13,8 @@ interface TasksPageProps {
 export default async function TasksPage({ searchParams }: TasksPageProps) {
   const { q = "", status = "All", project } = await searchParams;
   const user = await requireUser();
-  const [tasks, projects] = await Promise.all([
-    listTasksForUser(user.id),
+  const [taskPage, projects] = await Promise.all([
+    listTasksPageForUser(user.id),
     listProjectsForUser(user.id),
   ]);
   const activeProjectId = await resolveServerActiveProjectId(
@@ -23,8 +23,9 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   );
   return (
     <TasksWorkspace
-      key={`${q}:${status}:${activeProjectId}`}
-      initialTasks={tasks.map((task) => toServerTask(task))}
+      key={`${q}:${status}:${activeProjectId}:${taskPage.items.map(({ id, updatedAt }) => `${id}:${updatedAt.toISOString()}`).join("|")}`}
+      initialTasks={taskPage.items.map((task) => toServerTask(task))}
+      initialNextCursor={taskPage.nextCursor}
       projects={projects.map((item) => toServerProject(item, user.id))}
       currentUserId={user.id}
       initialQuery={q}

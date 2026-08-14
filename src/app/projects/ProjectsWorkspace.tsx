@@ -18,6 +18,7 @@ import {
 import type { ActionResult } from "@/server/actions/action-result";
 import type { ServerProject, ServerProjectDraft } from "@/types/server-project";
 import { setActiveProjectAction } from "@/server/actions/active-project-actions";
+import { loadMoreProjectsAction } from "@/server/actions/pagination-actions";
 
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
@@ -36,9 +37,11 @@ type ProjectAction = { type: "archive" | "restore" | "delete"; project: ServerPr
 export default function ProjectsWorkspace({
   initialProjects,
   initialActiveProjectId,
+  initialNextCursor,
 }: {
   initialProjects: ServerProject[];
   initialActiveProjectId: string;
+  initialNextCursor: string | null;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -50,15 +53,15 @@ export default function ProjectsWorkspace({
   const [pendingAction, setPendingAction] = useState<ProjectAction | null>(null);
   const [operationError, setOperationError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-  const [activeProjectId, setActiveProjectId] = useState(() =>
-    initialProjects.some(({ id, status }) => id === initialActiveProjectId && status === "active")
-      ? initialActiveProjectId
-      : initialProjects.find((item) => item.status === "active")?.id,
+  const [projects, setProjects] = useState(initialProjects);
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  const [activeProjectId, setActiveProjectId] = useState<string | undefined>(
+    initialActiveProjectId || projects.find((item) => item.status === "active")?.id,
   );
 
   const visible = useMemo(
     () =>
-      initialProjects
+      projects
         .filter((project) => {
           if (filter === "All Projects") return true;
           if (filter === "Archived") return project.status === "archived";
@@ -69,8 +72,22 @@ export default function ProjectsWorkspace({
         .sort((a, b) =>
           ascending ? a.name.localeCompare(b.name) : b.updatedAt.localeCompare(a.updatedAt),
         ),
-    [ascending, filter, initialProjects],
+    [ascending, filter, projects],
   );
+
+  function loadMore() {
+    if (!nextCursor) return;
+    setOperationError("");
+    startTransition(async () => {
+      const result = await loadMoreProjectsAction(nextCursor);
+      if (!result.success) return setOperationError(result.error.message);
+      setProjects((current) => {
+        const known = new Set(current.map(({ id }) => id));
+        return [...current, ...result.data.items.filter(({ id }) => !known.has(id))];
+      });
+      setNextCursor(result.data.nextCursor);
+    });
+  }
 
   function selectProject(id: string) {
     setActiveProjectId(id);
@@ -106,7 +123,7 @@ export default function ProjectsWorkspace({
   function updateProject(draft: ServerProjectDraft) {
     if (!editingProject) return;
     startTransition(async () => {
-      const result = await updateProjectAction(editingProject.id, draft);
+      const result = await updateProjectAction(editingProject.id, draft, editingProject.updatedAt);
       handleResult(result, () => setEditingProject(null));
     });
   }
@@ -278,6 +295,14 @@ export default function ProjectsWorkspace({
           </article>
         ))}
       </section>
+
+      {nextCursor ? (
+        <div className={s.paginationRow}>
+          <button className={ui.emptyButton} type="button" onClick={loadMore} disabled={isPending}>
+            {isPending ? "Loading…" : "Load more projects"}
+          </button>
+        </div>
+      ) : null}
 
       {visible.length === 0 ? (
         <EmptyState

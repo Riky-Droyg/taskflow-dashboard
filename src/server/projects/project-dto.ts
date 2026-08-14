@@ -1,16 +1,8 @@
 import type { ProjectPermission, TaskStatus } from "@/generated/prisma/client";
 import type { ServerProject, ServerProjectTone } from "@/types/server-project";
+import { toServerProjectMember } from "@/server/memberships/member-dto";
 
 const tones = new Set<ServerProjectTone>(["purple", "orange", "green", "blue", "rose", "cyan"]);
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-}
 
 function permission(value: ProjectPermission) {
   return value.toLowerCase() as ServerProject["permission"];
@@ -40,6 +32,7 @@ export function toServerProject(
       };
     }>;
     tasks: Array<{ status: TaskStatus }>;
+    _count?: { memberships: number };
   },
   currentUserId: string,
 ): ServerProject {
@@ -62,17 +55,8 @@ export function toServerProject(
     progress: totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0,
     completedTasks,
     totalTasks,
-    members: project.memberships.map((membership) => ({
-      membershipId: membership.id,
-      id: membership.user.id,
-      name: membership.user.name,
-      email: membership.user.email,
-      image: membership.user.image,
-      jobTitle: membership.user.jobTitle ?? "",
-      role: membership.role,
-      permission: permission(membership.permission),
-      initials: initials(membership.user.name) || "?",
-    })),
+    members: project.memberships.map(toServerProjectMember),
+    memberCount: project._count?.memberships ?? project.memberships.length,
     updatedAt: project.updatedAt.toISOString(),
   };
 }

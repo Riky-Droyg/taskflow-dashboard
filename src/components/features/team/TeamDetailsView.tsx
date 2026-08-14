@@ -1,15 +1,19 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 import type { ServerProjectMember, ServerTeam } from "@/types/server-team";
 import type { ServerInvitation } from "@/types/server-invitation";
 import ui from "@/app/workspace.module.css";
 import s from "@/app/team/page.module.css";
+import { loadProjectMembersPageAction } from "@/server/actions/member-actions";
 
 const label = (value: string) => value[0].toUpperCase() + value.slice(1);
 export default function TeamDetailsView({
   team,
+  initialMembers,
+  initialNextCursor,
+  initialTotal,
   pending,
   error,
   onBack,
@@ -22,6 +26,9 @@ export default function TeamDetailsView({
   onCancelInvitation,
 }: {
   team: ServerTeam;
+  initialMembers: ServerProjectMember[];
+  initialNextCursor: string | null;
+  initialTotal: number;
   pending: boolean;
   error?: string;
   onBack: () => void;
@@ -34,15 +41,37 @@ export default function TeamDetailsView({
   onCancelInvitation: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const normalized = query.trim().toLowerCase();
-  const members = team.members.filter((member) =>
-    [member.name, member.email, member.role].some((value) =>
-      value.toLowerCase().includes(normalized),
-    ),
-  );
+  const [appliedQuery, setAppliedQuery] = useState("");
+  const [members, setMembers] = useState(initialMembers);
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  const [total, setTotal] = useState(initialTotal);
+  const [pageError, setPageError] = useState("");
+  const [pagePending, startPageTransition] = useTransition();
   const owner = team.permission === "owner";
   const admin = team.permission === "admin";
   const canManage = owner || admin;
+
+  function requestPage(cursor: string | null, replace: boolean, search = appliedQuery) {
+    setPageError("");
+    startPageTransition(async () => {
+      const result = await loadProjectMembersPageAction(team.id, {
+        cursor,
+        search,
+      });
+      if (!result.success) return setPageError(result.error.message);
+      setMembers((current) => {
+        if (replace) return result.data.items;
+        const known = new Set(current.map(({ membershipId }) => membershipId));
+        return [
+          ...current,
+          ...result.data.items.filter(({ membershipId }) => !known.has(membershipId)),
+        ];
+      });
+      setNextCursor(result.data.nextCursor);
+      setTotal(result.data.total);
+    });
+  }
+
   return (
     <main className={ui.page}>
       <div className={s.detailNav}>
@@ -54,22 +83,37 @@ export default function TeamDetailsView({
         title={team.name}
         headingLevel="h2"
         description={team.description || "Project team"}
-        badge={team.status === "archived" ? "Archived project" : `${team.members.length} members`}
+        badge={team.status === "archived" ? "Archived project" : `${total} members`}
         actionLabel={canManage ? "Add Member" : undefined}
         onAction={canManage ? onAdd : undefined}
       />
-      <InlineError message={error} />
-      <section className={`${ui.card} ${s.teamPanel}`} aria-busy={pending}>
+      <InlineError message={error || pageError} />
+      <section className={`${ui.card} ${s.teamPanel}`} aria-busy={pending || pagePending}>
         <div className={ui.toolbar}>
-          <label className={ui.searchControl}>
-            <span className={s.visuallyHidden}>Search team members</span>
-            <input
-              className={ui.searchInput}
-              placeholder="Search team members..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
+          <form
+            className={s.memberSearchForm}
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const search = query.trim();
+              setAppliedQuery(search);
+              requestPage(null, true, search);
+            }}
+          >
+            <label className={ui.searchControl}>
+              <span className={s.visuallyHidden}>Search team members</span>
+              <input
+                className={ui.searchInput}
+                placeholder="Search team members..."
+                value={query}
+                maxLength={100}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <button className={ui.emptyButton} type="submit" disabled={pagePending}>
+              Search
+            </button>
+          </form>
           <span className={`${s.permissionBadge} ${s[`permission${label(team.permission)}`]}`}>
             Your access: {label(team.permission)}
           </span>
@@ -102,19 +146,27 @@ export default function TeamDetailsView({
                 <div className={s.teamMemberActions}>
                   {canEdit ? (
                     <>
-                      <button type="button" disabled={pending} onClick={() => onEdit(member)}>
+                      <button
+                        type="button"
+                        disabled={pending || pagePending}
+                        onClick={() => onEdit(member)}
+                      >
                         Edit
                       </button>
                       <button
                         className={s.deleteButton}
                         type="button"
-                        disabled={pending}
+                        disabled={pending || pagePending}
                         onClick={() => onRemove(member)}
                       >
                         Remove
                       </button>
                       {owner ? (
-                        <button type="button" disabled={pending} onClick={() => onTransfer(member)}>
+                        <button
+                          type="button"
+                          disabled={pending || pagePending}
+                          onClick={() => onTransfer(member)}
+                        >
                           Make Owner
                         </button>
                       ) : null}
@@ -129,6 +181,18 @@ export default function TeamDetailsView({
         </div>
         {!members.length ? (
           <p className={s.emptyState}>No team members match your search.</p>
+        ) : null}
+        {nextCursor ? (
+          <div className={s.paginationRow}>
+            <button
+              className={ui.emptyButton}
+              type="button"
+              disabled={pagePending}
+              onClick={() => requestPage(nextCursor, false)}
+            >
+              {pagePending ? "Loading…" : "Load more members"}
+            </button>
+          </div>
         ) : null}
       </section>
       {canManage && invitations.length ? (

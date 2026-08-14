@@ -4,6 +4,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import TeamDetailsView from "./TeamDetailsView";
 import type { ServerTeam } from "@/types/server-team";
 
+vi.mock("@/server/actions/member-actions", () => ({
+  loadProjectMembersPageAction: vi.fn(),
+}));
+
 afterEach(cleanup);
 const team: ServerTeam = {
   id: "p1",
@@ -39,6 +43,9 @@ describe("TeamDetailsView permissions", () => {
     render(
       <TeamDetailsView
         team={team}
+        initialMembers={team.members}
+        initialNextCursor={null}
+        initialTotal={team.members.length}
         pending={false}
         onBack={vi.fn()}
         onAdd={vi.fn()}

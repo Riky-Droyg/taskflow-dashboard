@@ -47,7 +47,8 @@ export default function TeamListView({
               <strong>{team.name}</strong>
               <small>{team.description || "No description"}</small>
               <em>
-                {team.members.length} {team.members.length === 1 ? "member" : "members"}
+                {team.memberCount ?? team.members.length}{" "}
+                {(team.memberCount ?? team.members.length) === 1 ? "member" : "members"}
               </em>
             </span>
             <span className={s.cardActions}>

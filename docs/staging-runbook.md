@@ -14,7 +14,7 @@
 
 Optional: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN`. The official Sentry SDK is installed but remains disabled when no DSN is configured. `SENTRY_AUTH_TOKEN` enables source-map upload during the staging build.
 
-Authentication throttling uses Better Auth's in-process memory store. This is correct for local development and a single staging instance. Before scaling beyond one application instance, replace it at the `authRateLimit` boundary with a shared database or Redis-compatible limiter; otherwise limits apply independently per instance.
+Authentication throttling uses Better Auth's shared PostgreSQL `RateLimit` table and remains consistent across application instances. Monitor write volume on this table; a high-volume deployment can replace the configuration boundary with Redis without changing auth callers.
 
 ## Deployment
 

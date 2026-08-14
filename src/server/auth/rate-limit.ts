@@ -1,6 +1,6 @@
 export const authRateLimit = {
   enabled: process.env.DISABLE_AUTH_RATE_LIMIT !== "true",
-  storage: "memory" as const,
+  storage: "database" as const,
   window: 60,
   max: 20,
   customRules: {

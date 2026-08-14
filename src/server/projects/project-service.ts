@@ -19,9 +19,10 @@ export async function updateProjectForActor(
   actorUserId: string,
   projectId: string,
   input: Parameters<typeof updateProjectForUser>[1],
+  expectedUpdatedAt: Date,
 ) {
   await assertOwner(actorUserId, projectId);
-  return updateProjectForUser(projectId, input);
+  return updateProjectForUser(projectId, input, expectedUpdatedAt);
 }
 
 export async function setProjectStatusForActor(

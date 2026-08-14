@@ -4,6 +4,7 @@ import { createProjectForUser, getProjectForUser } from "./project-repository";
 import {
   createTask,
   getTaskForUser,
+  listTasksPageForUser,
   listTasksForUser,
   validateTaskAssignees,
 } from "./task-repository";
@@ -72,5 +73,30 @@ describe("task repository", () => {
     await expect(validateTaskAssignees(projectId, [outsiderId])).rejects.toMatchObject({
       code: "CONFLICT",
     });
+  });
+
+  it("paginates with stable, non-overlapping cursors", async () => {
+    for (const title of ["Pagination A", "Pagination B", "Pagination C"])
+      await createTask(userId, {
+        projectId,
+        title,
+        description: "",
+        status: "TODO",
+        priority: "MEDIUM",
+        timingMode: "DEADLINE",
+        dueAt: new Date(Date.now() + 60_000),
+        startsAt: null,
+        endsAt: null,
+        calendarTone: "PRIMARY",
+        assigneeIds: [userId],
+      });
+    const first = await listTasksPageForUser(userId, {}, { limit: 2 });
+    const second = await listTasksPageForUser(userId, {}, { limit: 2, cursor: first.nextCursor });
+    expect(first.items).toHaveLength(2);
+    expect(first.nextCursor).toBeTruthy();
+    expect(second.items).toHaveLength(2);
+    expect(second.items.map(({ id }) => id)).not.toEqual(
+      expect.arrayContaining(first.items.map(({ id }) => id)),
+    );
   });
 });

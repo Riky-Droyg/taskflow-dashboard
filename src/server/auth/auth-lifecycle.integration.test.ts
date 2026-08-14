@@ -127,7 +127,10 @@ describe("Better Auth lifecycle", () => {
     expect(sessionsResponse.status).toBe(200);
     const sessions = (await sessionsResponse.json()) as Array<{ token: string }>;
     expect(sessions.length).toBeGreaterThanOrEqual(2);
-    const ownToken = secondCookie.split("=")[1];
+    const ownSession = (await (await request("/get-session", { cookie: secondCookie })).json()) as {
+      session: { token: string };
+    };
+    const ownToken = ownSession.session.token;
     const otherSession = sessions.find(({ token }) => token !== ownToken);
     expect(otherSession).toBeDefined();
     const revoke = await request("/revoke-session", {

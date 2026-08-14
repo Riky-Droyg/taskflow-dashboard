@@ -8,6 +8,8 @@ import {
   addExistingUserToProject,
   removeProjectMember,
   searchUsersForProject,
+  listProjectMembersPage,
+  listSharedMembersPage,
   transferProjectOwnership,
   updateProjectMembership,
 } from "@/server/repositories/member-repository";
@@ -18,6 +20,8 @@ import {
   userSearchSchema,
 } from "@/server/validation/membership";
 import type { UserSearchResult } from "@/types/server-team";
+import type { ServerProjectMember, SharedMember } from "@/types/server-team";
+import { toServerProjectMember, toSharedMember } from "@/server/memberships/member-dto";
 import { internalActionError } from "./internal-action-error";
 
 const initials = (name: string) =>
@@ -42,6 +46,48 @@ function failure(error: unknown): ActionResult<never> {
 function refresh() {
   revalidatePath("/team");
   revalidatePath("/projects");
+}
+
+export async function loadProjectMembersPageAction(
+  projectId: string,
+  options: { cursor?: string | null; search?: string },
+): Promise<
+  ActionResult<{ items: ServerProjectMember[]; nextCursor: string | null; total: number }>
+> {
+  try {
+    const actor = await requireActionUser();
+    const page = await listProjectMembersPage(projectId, actor.id, options);
+    return {
+      success: true,
+      data: {
+        items: page.items.map(toServerProjectMember),
+        nextCursor: page.nextCursor,
+        total: page.total,
+      },
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function loadSharedMembersPageAction(options: {
+  cursor?: string | null;
+  search?: string;
+}): Promise<ActionResult<{ items: SharedMember[]; nextCursor: string | null; total: number }>> {
+  try {
+    const actor = await requireActionUser();
+    const page = await listSharedMembersPage(actor.id, options);
+    return {
+      success: true,
+      data: {
+        items: page.items.map(toSharedMember),
+        nextCursor: page.nextCursor,
+        total: page.total,
+      },
+    };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 export async function searchUsersAction(

@@ -18,6 +18,10 @@ import {
 } from "@/server/projects/project-service";
 import { projectInputSchema } from "@/server/validation/project";
 import { internalActionError } from "./internal-action-error";
+import {
+  OptimisticConflictError,
+  parseExpectedUpdatedAt,
+} from "@/server/concurrency/optimistic-lock";
 
 function inputFromDraft(draft: ServerProjectDraft) {
   return {
@@ -37,6 +41,9 @@ function failure(error: unknown): ActionResult<never> {
     return { success: false, error: { code: "FORBIDDEN", message: error.message } };
   }
   if (error instanceof ProjectHasTasksError) {
+    return { success: false, error: { code: "CONFLICT", message: error.message } };
+  }
+  if (error instanceof OptimisticConflictError) {
     return { success: false, error: { code: "CONFLICT", message: error.message } };
   }
   return internalActionError(
@@ -80,12 +87,18 @@ export async function createProjectAction(
 export async function updateProjectAction(
   id: string,
   draft: ServerProjectDraft,
+  expectedUpdatedAt: string,
 ): Promise<ActionResult> {
   const parsed = validate(draft);
   if (!parsed.success) return { success: false, error: parsed.error };
   try {
     const actor = await requireActionUser();
-    await updateProjectForActor(actor.id, id, parsed.data);
+    await updateProjectForActor(
+      actor.id,
+      id,
+      parsed.data,
+      parseExpectedUpdatedAt(expectedUpdatedAt, "project"),
+    );
     revalidatePath("/projects");
     return { success: true, data: undefined };
   } catch (error) {

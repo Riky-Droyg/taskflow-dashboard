@@ -125,6 +125,14 @@ model Verification {
   @@index([identifier])
 }
 
+// Shared Better Auth rate-limit state for multi-instance deployments.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
 model Project {
   id              String              @id @default(cuid())
   name            String

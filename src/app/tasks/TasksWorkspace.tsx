@@ -24,6 +24,7 @@ import {
 import type { TaskPriority, TaskStatus } from "@/types/taskflow";
 import type { ServerTask, ServerTaskDraft, ServerTaskProject } from "@/types/server-task";
 import { setActiveProjectAction } from "@/server/actions/active-project-actions";
+import { loadMoreTasksAction } from "@/server/actions/pagination-actions";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
@@ -55,6 +56,7 @@ const priorityClass: Record<TaskPriority, string> = {
 
 export default function TasksWorkspace({
   initialTasks,
+  initialNextCursor,
   projects,
   currentUserId,
   initialQuery = "",
@@ -62,6 +64,7 @@ export default function TasksWorkspace({
   initialProject = "All",
 }: {
   initialTasks: ServerTask[];
+  initialNextCursor: string | null;
   projects: ServerTaskProject[];
   currentUserId: string;
   initialQuery?: string;
@@ -70,6 +73,8 @@ export default function TasksWorkspace({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
+  const [tasks, setTasks] = useState(initialTasks);
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
   const allowedStatuses: StatusFilter[] = [
     "All",
     "To Do",
@@ -120,7 +125,7 @@ export default function TasksWorkspace({
 
   const visibleTasks = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    return initialTasks
+    return tasks
       .filter(
         (task) =>
           !normalized ||
@@ -145,7 +150,7 @@ export default function TasksWorkspace({
             ? getTaskSortDateTime(a).localeCompare(getTaskSortDateTime(b))
             : b.updatedAt.localeCompare(a.updatedAt),
       );
-  }, [initialTasks, projectFilter, query, sort, statusFilter]);
+  }, [projectFilter, query, sort, statusFilter, tasks]);
   const projectFor = (task: ServerTask) => projects.find(({ id }) => id === task.projectId);
   const canCreate = projects.some(({ permission }) => permission !== "executor");
   const canEdit = (task: ServerTask) =>
@@ -189,6 +194,20 @@ export default function TasksWorkspace({
     router.replace(`/tasks?${params}`);
   }
 
+  function loadMore() {
+    if (!nextCursor) return;
+    setError("");
+    startTransition(async () => {
+      const result = await loadMoreTasksAction(nextCursor);
+      if (!result.success) return setError(result.error.message);
+      setTasks((current) => {
+        const known = new Set(current.map(({ id }) => id));
+        return [...current, ...result.data.items.filter(({ id }) => !known.has(id))];
+      });
+      setNextCursor(result.data.nextCursor);
+    });
+  }
+
   return (
     <main className={ui.page}>
       <PageHeader
@@ -201,8 +220,8 @@ export default function TasksWorkspace({
       <MetricsGrid
         metrics={createTaskMetrics(
           projectFilter === "All"
-            ? initialTasks
-            : initialTasks.filter(({ projectId }) => projectId === projectFilter),
+            ? tasks
+            : tasks.filter(({ projectId }) => projectId === projectFilter),
         )}
         label="Task statistics"
         onMetricClick={(metric) => filterByMetric(metric.label)}
@@ -291,7 +310,7 @@ export default function TasksWorkspace({
                     options={taskStatusOptions}
                     onChange={(value) =>
                       run(
-                        () => updateTaskStatusAction(task.id, value as TaskStatus),
+                        () => updateTaskStatusAction(task.id, value as TaskStatus, task.updatedAt),
                         () => {},
                       )
                     }
@@ -358,6 +377,13 @@ export default function TasksWorkspace({
             />
           ) : null}
         </div>
+        {nextCursor ? (
+          <div className={s.paginationRow}>
+            <button className={ui.emptyButton} type="button" onClick={loadMore} disabled={pending}>
+              {pending ? "Loading…" : "Load more tasks"}
+            </button>
+          </div>
+        ) : null}
       </section>
       {editing ? (
         <TaskFormModal
@@ -371,7 +397,9 @@ export default function TasksWorkspace({
           onSubmit={(value) =>
             run(
               () =>
-                editing === "new" ? createTaskAction(value) : updateTaskAction(editing.id, value),
+                editing === "new"
+                  ? createTaskAction(value)
+                  : updateTaskAction(editing.id, value, editing.updatedAt),
               () => setEditing(null),
             )
           }

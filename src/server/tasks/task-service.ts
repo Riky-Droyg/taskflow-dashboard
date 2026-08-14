@@ -29,7 +29,12 @@ export async function createTaskForActor(actorUserId: string, input: TaskWrite) 
   return createTask(actorUserId, input);
 }
 
-export async function updateTaskForActor(actorUserId: string, taskId: string, input: TaskWrite) {
+export async function updateTaskForActor(
+  actorUserId: string,
+  taskId: string,
+  input: TaskWrite,
+  expectedUpdatedAt: Date,
+) {
   const current = await getTaskForUser(taskId, actorUserId);
   if (!current) throw new TaskDomainError("NOT_FOUND", "Task was not found.");
   const currentMembership = await membership(actorUserId, current.projectId);
@@ -48,13 +53,14 @@ export async function updateTaskForActor(actorUserId: string, taskId: string, in
   )
     throw new TaskDomainError("FORBIDDEN", "Executors cannot change the project or assignees.");
 
-  return updateTask(taskId, input, currentMembership.permission !== "EXECUTOR");
+  return updateTask(taskId, input, currentMembership.permission !== "EXECUTOR", expectedUpdatedAt);
 }
 
 export async function updateTaskStatusForActor(
   actorUserId: string,
   taskId: string,
   status: TaskStatus,
+  expectedUpdatedAt: Date,
 ) {
   const current = await getTaskForUser(taskId, actorUserId);
   if (!current) throw new TaskDomainError("NOT_FOUND", "Task was not found.");
@@ -63,7 +69,7 @@ export async function updateTaskStatusForActor(
     actor.permission,
     current.assignees.some(({ userId }) => userId === actorUserId),
   );
-  return updateTaskStatus(taskId, status);
+  return updateTaskStatus(taskId, status, expectedUpdatedAt);
 }
 
 export async function deleteTaskForActor(actorUserId: string, taskId: string) {

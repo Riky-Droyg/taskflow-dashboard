@@ -42,6 +42,8 @@ TaskFlow is a responsive SaaS-style task and project management application buil
 
 ## Development
 
+Use Node.js 22 LTS so the local, CI and container runtimes match.
+
 ```bash
 npm install
 cp .env.example .env
@@ -132,9 +134,9 @@ Local data uses `taskflow.state.v4`. The migration reads legacy v2/v3 and indivi
 
 ## Current limitations
 
-- Authentication rate limiting is in-process and therefore suitable only for one application instance. The configuration is isolated in `src/server/auth/rate-limit.ts`; use a shared limiter before horizontal scaling.
-- Task, project and member screens currently return bounded workspace datasets without cursor-based UI pagination. Add cursor pagination before supporting very large workspaces.
-- Concurrent invitation acceptance and ownership transfer are transactional. General task/project editing is last-write-wins and needs a version/`updatedAt` precondition if collaborative simultaneous editing becomes a product requirement.
+- Better Auth rate limiting is shared through PostgreSQL and works across application instances. High-volume deployments may later move the same boundary to Redis to reduce database traffic.
+- Tasks, Projects, project teams and the shared Members catalog use cursor pagination with bounded server queries, server-side search and accessible “Load more” controls. Pending invitations are capped at 100 newest records and should gain a dedicated cursor only if invitation volume becomes significant.
+- Invitation acceptance and ownership transfer are transactional. Task/project edits use `updatedAt` optimistic concurrency and reject stale writes; member profile edits remain last-write-wins.
 - Duration status is derived. A future idempotent scheduled worker may persist completed status when external automation requires it.
 - Calendar items are task projections, not a separate event service.
 - Billing tables are prepared, but checkout, webhooks and payment SDKs are intentionally not connected.
@@ -144,7 +146,7 @@ Local data uses `taskflow.state.v4`. The migration reads legacy v2/v3 and indivi
 1. Use managed PostgreSQL with a pooled `DATABASE_URL` and direct `DIRECT_URL`.
 2. Set a unique `BETTER_AUTH_SECRET` and canonical HTTPS `BETTER_AUTH_URL`.
 3. Run `npm run db:deploy`; never use reset commands on shared data.
-4. Configure invitation email delivery and distributed authentication rate limiting.
+4. Configure invitation email delivery and confirm the shared `RateLimit` migration was applied.
 5. Run CI, integration tests against a disposable database and Playwright smoke tests.
 
 See [docs/backend-contract.md](docs/backend-contract.md) for the proposed contract.

@@ -8,10 +8,14 @@ async function signIn(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL(/\/projects/);
 }
 
+async function settle(page: import("@playwright/test").Page) {
+  await page.waitForLoadState("networkidle");
+}
+
 test("demo user can open all server-backed workspaces", async ({ page }) => {
   await signIn(page);
   for (const route of ["projects", "team", "tasks", "calendar", "dashboard", "settings"]) {
-    await page.goto(`/${route}`);
+    await page.goto(`/${route}`, { waitUntil: "networkidle" });
     await expect(page.locator("main").last()).toBeVisible();
     expect(
       await page.locator("html").evaluate((element) => element.scrollWidth <= element.clientWidth),
@@ -80,6 +84,7 @@ test("task can be created, edited, have its status changed and be deleted", asyn
   await editedRow.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete task" }).click();
   await expect(page.getByRole("heading", { name: editedTitle })).toHaveCount(0);
+  await settle(page);
 });
 
 test("project context links tasks, team and header menus", async ({ page }) => {
@@ -125,4 +130,84 @@ test("project context links tasks, team and header menus", async ({ page }) => {
   await expect(page.getByText("No new notifications.")).toBeVisible();
   await page.locator("main").click({ position: { x: 5, y: 5 } });
   await expect(page.getByText("No new notifications.")).toHaveCount(0);
+  await settle(page);
+});
+
+test("owner can manage a project, invitation and project member", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "The complete lifecycle runs once in Chromium.");
+  test.setTimeout(90_000);
+  await signIn(page);
+
+  const suffix = Date.now();
+  const projectName = `E2E project ${suffix}`;
+  const invitationEmail = `e2e-invite-${suffix}@example.test`;
+
+  await page.getByRole("button", { name: "New Project" }).click();
+  const createProject = page.getByRole("dialog", { name: "Create project" });
+  await createProject.getByLabel("Project name *").fill(projectName);
+  await createProject
+    .getByLabel("Description *")
+    .fill("Temporary project for the complete owner lifecycle test.");
+  await createProject.getByRole("button", { name: "Create project", exact: true }).click();
+  await expect(page.getByRole("heading", { name: projectName })).toBeVisible();
+
+  await page.getByRole("heading", { name: projectName }).click();
+  await page.getByRole("button", { name: "View project team" }).click();
+  await expect(page).toHaveURL(/\/team\?project=.+/);
+  await expect(page.getByRole("button", { name: "Add Member" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add Member" }).click();
+  let memberDialog = page.getByRole("dialog", { name: "Add project member" });
+  await memberDialog.getByLabel("Search by name or email *").fill(invitationEmail);
+  await memberDialog.getByLabel("Project role *").fill("Reviewer");
+  await memberDialog.getByRole("button", { name: "Invite email" }).click();
+  await expect(memberDialog.getByText("Development invitation:")).toBeVisible();
+  await memberDialog.getByRole("button", { name: "Close" }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  const invitationRow = page.getByText(invitationEmail).locator("xpath=ancestor::article");
+  await expect(invitationRow).toBeVisible();
+  await invitationRow.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText(invitationEmail)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Add Member" }).click();
+  memberDialog = page.getByRole("dialog", { name: "Add project member" });
+  await memberDialog.getByLabel("Search by name or email *").fill("anna@mail.com");
+  await memberDialog.getByRole("button", { name: "Search" }).click();
+  await memberDialog.getByRole("button", { name: /Anna Kovalenko/ }).click();
+  await memberDialog.getByRole("button", { name: "Save" }).click();
+  const annaRow = page
+    .getByRole("heading", { name: "Anna Kovalenko" })
+    .locator("xpath=ancestor::article");
+  await expect(annaRow).toBeVisible();
+  await annaRow.getByRole("button", { name: "Edit" }).click();
+  const editMember = page.getByRole("dialog", { name: "Edit project member" });
+  await editMember.getByLabel("Project role *").fill("Lead developer");
+  await editMember.getByRole("button", { name: "Save" }).click();
+  await expect(annaRow.getByText("Lead developer")).toBeVisible();
+  await annaRow.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("button", { name: "Remove member" }).click();
+  await expect(page.getByRole("heading", { name: "Anna Kovalenko" })).toHaveCount(0);
+
+  await page.goto("/projects", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: `Edit ${projectName}`, exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Edit project" })
+    .getByRole("button", { name: "Archive" })
+    .click();
+  await page.getByRole("button", { name: "Archive project" }).click();
+  await page.getByRole("tab", { name: "Archived" }).click();
+  const archivedCard = page
+    .getByRole("heading", { name: projectName })
+    .locator("xpath=ancestor::article");
+  await archivedCard.getByRole("button", { name: "Restore" }).click();
+  await page.getByRole("button", { name: "Restore project" }).click();
+  await page.getByRole("tab", { name: "All Projects" }).click();
+  await page.getByRole("button", { name: `Edit ${projectName}`, exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Edit project" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await expect(page.getByRole("heading", { name: projectName })).toHaveCount(0);
+  await settle(page);
 });

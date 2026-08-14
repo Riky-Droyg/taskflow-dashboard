@@ -377,7 +377,7 @@ export default function CalendarWorkspace({
           onClose={() => setEditing(null)}
           onSubmit={(draft) =>
             run(
-              () => updateTaskAction(editing.id, draft),
+              () => updateTaskAction(editing.id, draft, editing.updatedAt),
               () => setEditing(null),
             )
           }
