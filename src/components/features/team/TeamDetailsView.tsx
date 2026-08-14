@@ -3,6 +3,7 @@ import { useState } from "react";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 import type { ServerProjectMember, ServerTeam } from "@/types/server-team";
+import type { ServerInvitation } from "@/types/server-invitation";
 import ui from "@/app/workspace.module.css";
 import s from "@/app/team/page.module.css";
 
@@ -16,6 +17,9 @@ export default function TeamDetailsView({
   onEdit,
   onRemove,
   onTransfer,
+  invitations,
+  onResendInvitation,
+  onCancelInvitation,
 }: {
   team: ServerTeam;
   pending: boolean;
@@ -25,6 +29,9 @@ export default function TeamDetailsView({
   onEdit: (member: ServerProjectMember) => void;
   onRemove: (member: ServerProjectMember) => void;
   onTransfer: (member: ServerProjectMember) => void;
+  invitations: ServerInvitation[];
+  onResendInvitation: (id: string) => void;
+  onCancelInvitation: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const normalized = query.trim().toLowerCase();
@@ -124,6 +131,43 @@ export default function TeamDetailsView({
           <p className={s.emptyState}>No team members match your search.</p>
         ) : null}
       </section>
+      {canManage && invitations.length ? (
+        <section className={`${ui.card} ${s.invitationPanel}`}>
+          <div>
+            <h2>Pending invitations</h2>
+            <p>Invitations expire after seven days. Resending invalidates the previous link.</p>
+          </div>
+          <div className={s.invitationList}>
+            {invitations.map((invitation) => (
+              <article key={invitation.id}>
+                <div>
+                  <strong>{invitation.email}</strong>
+                  <small>
+                    {invitation.role} · {label(invitation.permission)} · {invitation.status}
+                  </small>
+                </div>
+                <div className={s.teamMemberActions}>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => onResendInvitation(invitation.id)}
+                  >
+                    Resend
+                  </button>
+                  <button
+                    className={s.deleteButton}
+                    type="button"
+                    disabled={pending}
+                    onClick={() => onCancelInvitation(invitation.id)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }

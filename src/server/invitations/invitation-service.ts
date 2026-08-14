@@ -11,6 +11,7 @@ export async function createProjectInvitation(
 ) {
   const actor = await prisma.projectMembership.findUnique({
     where: { projectId_userId: { projectId, userId: actorUserId } },
+    include: { project: { select: { name: true } } },
   });
   if (!actor)
     throw new MembershipDomainError("FORBIDDEN", "You do not have access to this project.");
@@ -43,7 +44,65 @@ export async function createProjectInvitation(
       expiresAt,
     },
   });
-  return { token, expiresAt };
+  return { token, expiresAt, projectName: actor.project.name, email };
+}
+
+export async function listProjectInvitations(actorUserId: string, projectIds: string[]) {
+  return prisma.projectInvitation.findMany({
+    where: {
+      projectId: { in: projectIds },
+      project: { memberships: { some: { userId: actorUserId } } },
+      acceptedAt: null,
+    },
+    select: {
+      id: true,
+      projectId: true,
+      email: true,
+      role: true,
+      permission: true,
+      expiresAt: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function resendProjectInvitation(actorUserId: string, invitationId: string) {
+  const invitation = await prisma.projectInvitation.findFirst({
+    where: { id: invitationId, acceptedAt: null },
+    include: {
+      project: { select: { name: true } },
+      invitedBy: { select: { id: true } },
+    },
+  });
+  if (!invitation) throw new MembershipDomainError("NOT_FOUND", "Invitation was not found.");
+  const actor = await prisma.projectMembership.findUnique({
+    where: { projectId_userId: { projectId: invitation.projectId, userId: actorUserId } },
+  });
+  if (!actor)
+    throw new MembershipDomainError("FORBIDDEN", "You do not have access to this project.");
+  assertCanAddMember(actor, invitation.permission);
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  await prisma.projectInvitation.update({
+    where: { id: invitation.id },
+    data: { tokenHash: hashInvitationToken(token), expiresAt, invitedByUserId: actorUserId },
+  });
+  return { token, expiresAt, email: invitation.email, projectName: invitation.project.name };
+}
+
+export async function cancelProjectInvitation(actorUserId: string, invitationId: string) {
+  const invitation = await prisma.projectInvitation.findFirst({
+    where: { id: invitationId, acceptedAt: null },
+  });
+  if (!invitation) throw new MembershipDomainError("NOT_FOUND", "Invitation was not found.");
+  const actor = await prisma.projectMembership.findUnique({
+    where: { projectId_userId: { projectId: invitation.projectId, userId: actorUserId } },
+  });
+  if (!actor)
+    throw new MembershipDomainError("FORBIDDEN", "You do not have access to this project.");
+  assertCanAddMember(actor, invitation.permission);
+  await prisma.projectInvitation.delete({ where: { id: invitation.id } });
 }
 
 export async function acceptProjectInvitation(user: { id: string; email: string }, token: string) {

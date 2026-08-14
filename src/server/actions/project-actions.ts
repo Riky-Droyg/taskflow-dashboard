@@ -16,6 +16,7 @@ import {
   updateProjectForUser,
 } from "@/server/repositories/project-repository";
 import { projectInputSchema } from "@/server/validation/project";
+import { internalActionError } from "./internal-action-error";
 
 function inputFromDraft(draft: ServerProjectDraft) {
   return {
@@ -37,10 +38,11 @@ function failure(error: unknown): ActionResult<never> {
   if (error instanceof ProjectHasTasksError) {
     return { success: false, error: { code: "CONFLICT", message: error.message } };
   }
-  return {
-    success: false,
-    error: { code: "INTERNAL_ERROR", message: "The project operation could not be completed." },
-  };
+  return internalActionError(
+    "project_action_failed",
+    error,
+    "The project operation could not be completed.",
+  );
 }
 
 function validate(draft: ServerProjectDraft) {

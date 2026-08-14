@@ -8,14 +8,24 @@ import { authClient } from "@/lib/auth-client";
 import { signInSchema, signUpSchema } from "@/server/validation/auth";
 import s from "./auth.module.css";
 
-export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export default function AuthForm({
+  mode,
+  nextPath = "/projects",
+}: {
+  mode: "login" | "signup";
+  nextPath?: string;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
+  const destination =
+    nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/projects";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setUnverifiedEmail("");
     const form = new FormData(event.currentTarget);
     const raw = {
       name: String(form.get("name") ?? ""),
@@ -34,15 +44,16 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             name: raw.name.trim(),
             email: parsed.data.email,
             password: parsed.data.password,
-            callbackURL: "/projects",
+            callbackURL: destination,
           })
         : await authClient.signIn.email({
             email: parsed.data.email,
             password: parsed.data.password,
-            callbackURL: "/projects",
+            callbackURL: destination,
           });
     setPending(false);
     if (result.error) {
+      if (result.error.code === "EMAIL_NOT_VERIFIED") setUnverifiedEmail(parsed.data.email);
       setError(
         mode === "signup" && result.error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
           ? "This email is already registered."
@@ -50,7 +61,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       );
       return;
     }
-    router.push("/projects");
+    router.push(destination);
     router.refresh();
   }
 
@@ -86,10 +97,37 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
               required
             />
           </label>
+          {mode === "login" ? (
+            <Link className={s.forgotLink} href="/forgot-password">
+              Forgot password?
+            </Link>
+          ) : null}
           {error ? (
             <p className={s.error} role="alert">
               {error}
             </p>
+          ) : null}
+          {unverifiedEmail ? (
+            <button
+              className={s.secondaryAction}
+              type="button"
+              disabled={pending}
+              onClick={async () => {
+                setPending(true);
+                const result = await authClient.sendVerificationEmail({
+                  email: unverifiedEmail,
+                  callbackURL: destination,
+                });
+                setPending(false);
+                setError(
+                  result.error
+                    ? result.error.message || "Could not send verification email."
+                    : "Verification email sent. Check your inbox.",
+                );
+              }}
+            >
+              Resend verification email
+            </button>
           ) : null}
           <button className={s.submit} type="submit" disabled={pending}>
             {pending ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}

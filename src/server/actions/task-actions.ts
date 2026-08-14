@@ -20,6 +20,7 @@ import {
 } from "@/server/repositories/task-repository";
 import { taskInputSchema } from "@/server/validation/task";
 import type { ServerTaskDraft } from "@/types/server-task";
+import { internalActionError } from "./internal-action-error";
 
 const status = {
   "To Do": "TODO",
@@ -59,10 +60,11 @@ function failure(error: unknown): ActionResult<never> {
         message: error.message,
       },
     };
-  return {
-    success: false,
-    error: { code: "INTERNAL_ERROR", message: "The task operation could not be completed." },
-  };
+  return internalActionError(
+    "task_action_failed",
+    error,
+    "The task operation could not be completed.",
+  );
 }
 
 function validate(draft: ServerTaskDraft) {

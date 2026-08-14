@@ -64,10 +64,31 @@
   opacity: 0.65;
   cursor: wait;
 }
+.secondaryAction {
+  min-height: 42px;
+  border: 1px solid #c7d2fe;
+  border-radius: 12px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 700;
+  cursor: pointer;
+}
 .error {
   margin: 0;
   color: #c2410c;
   font-size: 14px;
+}
+.success {
+  margin: 0;
+  color: #15803d;
+  font-size: 14px;
+}
+.forgotLink {
+  margin-top: -8px;
+  color: #4f46e5;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
 }
 .switch {
   margin: 20px 0 0;

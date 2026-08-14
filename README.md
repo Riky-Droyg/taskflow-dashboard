@@ -1,5 +1,17 @@
 # TaskFlow Dashboard
 
+TaskFlow is a server-backed Next.js dashboard for project, team, task and calendar workflows. PostgreSQL is the source of truth; authentication and sessions are managed by Better Auth.
+
+## Staging quick start
+
+1. Provision PostgreSQL and create a dedicated staging database.
+2. Copy `.env.example` into the hosting provider and replace every placeholder.
+3. Set `APP_ENV=staging`, HTTPS `BETTER_AUTH_URL`, `EMAIL_PROVIDER=resend`, `EMAIL_FROM`, `RESEND_API_KEY`, and a generated `BETTER_AUTH_SECRET`.
+4. Run `npm ci`, `npm run db:generate`, `npm run db:deploy`, `npm run build`.
+5. Start with `npm run start` and verify `GET /api/health` returns HTTP 200.
+
+Never use the local or test database as staging. Never run `prisma migrate reset` against staging or production.
+
 TaskFlow is a responsive SaaS-style task and project management application built with Next.js. Authentication and every primary workspace use PostgreSQL through authenticated server boundaries.
 
 ## Stack

@@ -1,10 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- profile uses a user-provided external URL */
-import { type FormEvent, useState, useTransition } from "react";
+import { type FormEvent, useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/layout/Workspace/PageHeader/PageHeader";
 import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
 import { updateProfileAction, updateSettingsAction } from "@/server/actions/settings-actions";
+import { authClient } from "@/lib/auth-client";
 import ui from "../workspace.module.css";
 import s from "./page.module.css";
 
@@ -36,6 +37,14 @@ type Preferences = {
   projectUpdateEmails: boolean;
   weeklySummaryEmails: boolean;
 };
+type AccountSession = {
+  id: string;
+  token: string;
+  createdAt: Date;
+  expiresAt: Date;
+  userAgent?: string | null;
+  ipAddress?: string | null;
+};
 
 export default function SettingsWorkspace({
   initialProfile,
@@ -52,7 +61,14 @@ export default function SettingsWorkspace({
   const [savedProfile, setSavedProfile] = useState(initialProfile);
   const [preferences, setPreferences] = useState(initialPreferences);
   const [message, setMessage] = useState("");
+  const [sessions, setSessions] = useState<AccountSession[]>([]);
+  const [securityError, setSecurityError] = useState("");
   const [pending, startTransition] = useTransition();
+  const loadSessions = useCallback(async () => {
+    const result = await authClient.listSessions();
+    if (result.error) return setSecurityError(result.error.message || "Could not load sessions.");
+    setSessions((result.data ?? []) as AccountSession[]);
+  }, []);
   function run(
     operation: () => Promise<{ success: boolean; error?: { message: string } }>,
     success: string,
@@ -244,17 +260,102 @@ export default function SettingsWorkspace({
       </div>
     </section>
   );
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSecurityError("");
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const newPassword = String(data.get("newPassword") ?? "");
+    if (newPassword !== String(data.get("confirmation") ?? ""))
+      return setSecurityError("New passwords do not match.");
+    const result = await authClient.changePassword({
+      currentPassword: String(data.get("currentPassword") ?? ""),
+      newPassword,
+      revokeOtherSessions: true,
+    });
+    if (result.error) return setSecurityError(result.error.message || "Could not change password.");
+    form.reset();
+    setMessage("Password changed and other sessions revoked.");
+    await loadSessions();
+  }
+  async function revokeSession(token: string) {
+    setSecurityError("");
+    const result = await authClient.revokeSession({ token });
+    if (result.error) return setSecurityError(result.error.message || "Could not revoke session.");
+    await loadSessions();
+  }
   const security = (
     <section className={`${ui.card} ${s.settingsCard}`}>
       <div className={s.cardHeader}>
         <h2>Security</h2>
         <p>Your sessions and password are managed securely by Better Auth.</p>
       </div>
-      <div className={s.planCard}>
-        <div>
-          <span>Database sessions</span>
-          <h3>Enabled</h3>
-          <p>Use Sign out in the sidebar to end the current session.</p>
+      <form className={s.securityForm} onSubmit={changePassword}>
+        <h3>Change password</h3>
+        <label>
+          Current password
+          <input
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            minLength={8}
+            required
+          />
+        </label>
+        <label>
+          New password
+          <input
+            name="newPassword"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
+            required
+          />
+        </label>
+        <label>
+          Confirm new password
+          <input
+            name="confirmation"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={128}
+            required
+          />
+        </label>
+        <button className={s.saveButton} type="submit">
+          Change password
+        </button>
+      </form>
+      <div className={s.sessionSection}>
+        <div className={s.cardHeaderText}>
+          <h3>Active sessions</h3>
+          <p>Review devices signed into your account and revoke sessions you do not recognize.</p>
+        </div>
+        {securityError ? (
+          <p className={s.securityError} role="alert">
+            {securityError}
+          </p>
+        ) : null}
+        <div className={s.sessionList}>
+          {sessions.map((session) => (
+            <article className={s.sessionItem} key={session.id}>
+              <div>
+                <strong>{session.userAgent || "Unknown device"}</strong>
+                <p>
+                  Created {new Date(session.createdAt).toLocaleString()} · Expires{" "}
+                  {new Date(session.expiresAt).toLocaleDateString()}
+                </p>
+              </div>
+              <button type="button" onClick={() => revokeSession(session.token)}>
+                Revoke
+              </button>
+            </article>
+          ))}
+          {!sessions.length ? (
+            <p className={s.emptySecurityState}>No active sessions found.</p>
+          ) : null}
         </div>
       </div>
     </section>
@@ -309,6 +410,7 @@ export default function SettingsWorkspace({
               onClick={() => {
                 setActive(section.label);
                 setMessage("");
+                if (section.label === "Security") void loadSessions();
               }}
               key={section.label}
             >

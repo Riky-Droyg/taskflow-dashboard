@@ -6,6 +6,7 @@ import { prisma } from "@/server/db/prisma";
 import { updateSettings } from "@/server/repositories/settings-repository";
 import { settingsInputSchema } from "@/server/validation/settings";
 import { z } from "zod";
+import { internalActionError } from "./internal-action-error";
 
 const profileSchema = z
   .object({
@@ -17,10 +18,7 @@ const profileSchema = z
 function failure(error: unknown): ActionResult<never> {
   return error instanceof AuthenticationRequiredError
     ? { success: false, error: { code: "UNAUTHENTICATED", message: error.message } }
-    : {
-        success: false,
-        error: { code: "INTERNAL_ERROR", message: "Settings could not be saved." },
-      };
+    : internalActionError("settings_action_failed", error, "Settings could not be saved.");
 }
 export async function updateProfileAction(input: {
   name: string;

@@ -6,8 +6,13 @@ import { AuthenticationRequiredError, requireActionUser } from "@/server/auth/se
 import { MembershipDomainError } from "@/server/memberships/membership-service";
 import {
   acceptProjectInvitation,
+  cancelProjectInvitation,
   createProjectInvitation,
+  resendProjectInvitation,
 } from "@/server/invitations/invitation-service";
+import { sendProjectInvitationEmail } from "@/server/email/email-service";
+import { env } from "@/server/env";
+import { internalActionError } from "./internal-action-error";
 
 const invitationSchema = z
   .object({
@@ -21,10 +26,7 @@ function failure(error: unknown): ActionResult<never> {
     return { success: false, error: { code: "UNAUTHENTICATED", message: error.message } };
   if (error instanceof MembershipDomainError)
     return { success: false, error: { code: error.code, message: error.message } };
-  return {
-    success: false,
-    error: { code: "INTERNAL_ERROR", message: "Invitation operation failed." },
-  };
+  return internalActionError("invitation_action_failed", error, "Invitation operation failed.");
 }
 export async function createInvitationAction(
   projectId: string,
@@ -46,14 +48,50 @@ export async function createInvitationAction(
   try {
     const actor = await requireActionUser();
     const result = await createProjectInvitation(actor.id, projectId, parsed.data);
+    const invitationPath = `/invitations/${result.token}`;
+    await sendProjectInvitationEmail(
+      result.email,
+      result.projectName,
+      new URL(invitationPath, env.BETTER_AUTH_URL).toString(),
+    );
     revalidatePath("/team");
     return {
       success: true,
-      data:
-        process.env.NODE_ENV === "development"
-          ? { invitationUrl: `/invitations/${result.token}` }
-          : {},
+      data: process.env.NODE_ENV === "development" ? { invitationUrl: invitationPath } : {},
     };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function resendInvitationAction(
+  invitationId: string,
+): Promise<ActionResult<{ invitationUrl?: string }>> {
+  try {
+    const actor = await requireActionUser();
+    const result = await resendProjectInvitation(actor.id, invitationId);
+    const invitationPath = `/invitations/${result.token}`;
+    await sendProjectInvitationEmail(
+      result.email,
+      result.projectName,
+      new URL(invitationPath, env.BETTER_AUTH_URL).toString(),
+    );
+    revalidatePath("/team");
+    return {
+      success: true,
+      data: process.env.NODE_ENV === "development" ? { invitationUrl: invitationPath } : {},
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function cancelInvitationAction(invitationId: string): Promise<ActionResult<void>> {
+  try {
+    const actor = await requireActionUser();
+    await cancelProjectInvitation(actor.id, invitationId);
+    revalidatePath("/team");
+    return { success: true, data: undefined };
   } catch (error) {
     return failure(error);
   }

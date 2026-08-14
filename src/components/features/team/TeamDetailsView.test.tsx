@@ -45,6 +45,9 @@ describe("TeamDetailsView permissions", () => {
         onEdit={vi.fn()}
         onRemove={vi.fn()}
         onTransfer={vi.fn()}
+        invitations={[]}
+        onResendInvitation={vi.fn()}
+        onCancelInvitation={vi.fn()}
       />,
     );
     expect(screen.queryByRole("button", { name: "Add Member" })).toBeNull();

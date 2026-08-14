@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 
 import { prisma } from "@/server/db/prisma";
 import { env } from "@/server/env";
+import { sendPasswordResetEmail, sendVerificationEmail } from "@/server/email/email-service";
 
 export const auth = betterAuth({
   appName: "TaskFlow",
@@ -14,6 +15,20 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    requireEmailVerification: env.APP_ENV === "staging" || env.APP_ENV === "production",
+    resetPasswordTokenExpiresIn: 60 * 60,
+    sendResetPassword: async ({ user, url }) => {
+      await sendPasswordResetEmail(user.email, url);
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendVerificationEmail(user.email, url);
+    },
   },
   user: {
     modelName: "User",

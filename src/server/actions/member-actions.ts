@@ -18,6 +18,7 @@ import {
   userSearchSchema,
 } from "@/server/validation/membership";
 import type { UserSearchResult } from "@/types/server-team";
+import { internalActionError } from "./internal-action-error";
 
 const initials = (name: string) =>
   name
@@ -31,10 +32,11 @@ function failure(error: unknown): ActionResult<never> {
     return { success: false, error: { code: "UNAUTHENTICATED", message: error.message } };
   if (error instanceof MembershipDomainError)
     return { success: false, error: { code: error.code, message: error.message } };
-  return {
-    success: false,
-    error: { code: "INTERNAL_ERROR", message: "The team operation could not be completed." },
-  };
+  return internalActionError(
+    "member_action_failed",
+    error,
+    "The team operation could not be completed.",
+  );
 }
 
 function refresh() {

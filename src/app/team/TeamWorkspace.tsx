@@ -15,8 +15,13 @@ import {
   updateProjectMemberAction,
 } from "@/server/actions/member-actions";
 import type { ServerProjectMember, ServerTeam, SharedMember } from "@/types/server-team";
-import { createInvitationAction } from "@/server/actions/invitation-actions";
+import {
+  cancelInvitationAction,
+  createInvitationAction,
+  resendInvitationAction,
+} from "@/server/actions/invitation-actions";
 import { setActiveProjectAction } from "@/server/actions/active-project-actions";
+import type { ServerInvitation } from "@/types/server-invitation";
 
 type Screen = { mode: "list" } | { mode: "members" } | { mode: "details"; projectId: string };
 type FormState = { member?: ServerProjectMember } | null;
@@ -45,9 +50,11 @@ function sharedMembers(teams: ServerTeam[]): SharedMember[] {
 export default function TeamWorkspace({
   initialTeams,
   initialProjectId,
+  initialInvitations,
 }: {
   initialTeams: ServerTeam[];
   initialProjectId?: string;
+  initialInvitations: ServerInvitation[];
 }) {
   const router = useRouter();
   const [screen, setScreen] = useState<Screen>(
@@ -108,6 +115,9 @@ export default function TeamWorkspace({
           onEdit={(member) => setForm({ member })}
           onRemove={setRemoveTarget}
           onTransfer={setTransferTarget}
+          invitations={initialInvitations.filter(({ projectId }) => projectId === team.id)}
+          onResendInvitation={(id) => run(() => resendInvitationAction(id))}
+          onCancelInvitation={(id) => run(() => cancelInvitationAction(id))}
         />
         {form ? (
           <MemberFormModal
