@@ -2,6 +2,7 @@
 
 import { useEffect, useId } from "react";
 import s from "./ConfirmModal.module.css";
+import { useDialogFocusTrap } from "@/components/ui/Dialog/useDialogFocusTrap";
 
 interface ConfirmModalProps {
   title: string;
@@ -22,6 +23,7 @@ export default function ConfirmModal({
 }: ConfirmModalProps) {
   const titleId = useId();
   const descriptionId = useId();
+  const dialogRef = useDialogFocusTrap<HTMLElement>();
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -43,6 +45,7 @@ export default function ConfirmModal({
       onMouseDown={(event) => event.target === event.currentTarget && onCancel()}
     >
       <section
+        ref={dialogRef}
         className={s.modal}
         role="alertdialog"
         aria-modal="true"

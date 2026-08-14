@@ -117,6 +117,12 @@ export async function acceptProjectInvitation(user: { id: string; email: string 
       throw new MembershipDomainError("CONFLICT", "Invitation has expired.");
     if (normalizeInvitationEmail(user.email) !== invitation.email)
       throw new MembershipDomainError("FORBIDDEN", "Sign in with the invited email address.");
+    const claimed = await transaction.projectInvitation.updateMany({
+      where: { id: invitation.id, acceptedAt: null, expiresAt: { gt: new Date() } },
+      data: { acceptedAt: new Date() },
+    });
+    if (claimed.count !== 1)
+      throw new MembershipDomainError("CONFLICT", "Invitation is no longer available.");
     await transaction.projectMembership.upsert({
       where: { projectId_userId: { projectId: invitation.projectId, userId: user.id } },
       create: {
@@ -126,10 +132,6 @@ export async function acceptProjectInvitation(user: { id: string; email: string 
         permission: invitation.permission,
       },
       update: {},
-    });
-    await transaction.projectInvitation.update({
-      where: { id: invitation.id },
-      data: { acceptedAt: new Date() },
     });
     return { projectId: invitation.projectId };
   });

@@ -72,7 +72,7 @@ export async function validateTaskAssignees(projectId: string, assigneeIds: stri
   return unique;
 }
 
-type TaskWrite = {
+export type TaskWrite = {
   projectId: string;
   title: string;
   description: string;

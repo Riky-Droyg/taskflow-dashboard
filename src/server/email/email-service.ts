@@ -10,6 +10,30 @@ export type EmailMessage = {
   category: "verification" | "password-reset" | "project-invitation";
 };
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>'"]/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "'": "&#39;",
+      '"': "&quot;",
+    };
+    return entities[character];
+  });
+}
+
+function safeActionUrl(value: string) {
+  const url = new URL(value);
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    throw new Error("Email action URL must use HTTP or HTTPS.");
+  return url.toString();
+}
+
+function safeSubject(value: string) {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
 export async function sendEmail(message: EmailMessage) {
   if (env.EMAIL_PROVIDER === "development") {
     logger.info("development_email_suppressed", { category: message.category });
@@ -47,9 +71,10 @@ export async function sendEmail(message: EmailMessage) {
 }
 
 function actionEmail(title: string, intro: string, action: string, url: string) {
+  const href = safeActionUrl(url);
   return {
-    text: `${intro}\n\n${action}: ${url}\n\nIf you did not request this, ignore this email.`,
-    html: `<h1>${title}</h1><p>${intro}</p><p><a href="${url}">${action}</a></p><p>If you did not request this, ignore this email.</p>`,
+    text: `${intro}\n\n${action}: ${href}\n\nIf you did not request this, ignore this email.`,
+    html: `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(intro)}</p><p><a href="${escapeHtml(href)}">${escapeHtml(action)}</a></p><p>If you did not request this, ignore this email.</p>`,
   };
 }
 
@@ -92,7 +117,7 @@ export async function sendProjectInvitationEmail(to: string, projectName: string
   );
   return sendEmail({
     to,
-    subject: `Invitation to ${projectName}`,
+    subject: safeSubject(`Invitation to ${projectName}`),
     category: "project-invitation",
     ...body,
   });

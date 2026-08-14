@@ -9,6 +9,7 @@ import type {
   UserSearchResult,
 } from "@/types/server-team";
 import s from "@/app/team/page.module.css";
+import { useDialogFocusTrap } from "@/components/ui/Dialog/useDialogFocusTrap";
 
 export default function MemberFormModal({
   actorPermission,
@@ -44,6 +45,7 @@ export default function MemberFormModal({
   const [localError, setLocalError] = useState("");
   const [invitationUrl, setInvitationUrl] = useState("");
   const [searching, startSearch] = useTransition();
+  const dialogRef = useDialogFocusTrap<HTMLElement>();
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -99,6 +101,7 @@ export default function MemberFormModal({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
+        ref={dialogRef}
         className={s.memberModal}
         role="dialog"
         aria-modal="true"

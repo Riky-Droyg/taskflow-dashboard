@@ -6,15 +6,16 @@ import { ProjectStatus } from "@/generated/prisma/client";
 import type { ServerProjectDraft } from "@/types/server-project";
 import type { ActionResult } from "@/server/actions/action-result";
 import { AuthenticationRequiredError, requireActionUser } from "@/server/auth/session";
-import { requireProjectOwner } from "@/server/auth/project-authorization";
 import { ProjectAuthorizationError } from "@/server/permissions/project-permissions";
 import {
   createProjectForUser,
-  deleteEmptyProject,
   ProjectHasTasksError,
-  setProjectStatus,
-  updateProjectForUser,
 } from "@/server/repositories/project-repository";
+import {
+  deleteProjectForActor,
+  setProjectStatusForActor,
+  updateProjectForActor,
+} from "@/server/projects/project-service";
 import { projectInputSchema } from "@/server/validation/project";
 import { internalActionError } from "./internal-action-error";
 
@@ -83,8 +84,8 @@ export async function updateProjectAction(
   const parsed = validate(draft);
   if (!parsed.success) return { success: false, error: parsed.error };
   try {
-    await requireProjectOwner(id);
-    await updateProjectForUser(id, parsed.data);
+    const actor = await requireActionUser();
+    await updateProjectForActor(actor.id, id, parsed.data);
     revalidatePath("/projects");
     return { success: true, data: undefined };
   } catch (error) {
@@ -94,8 +95,8 @@ export async function updateProjectAction(
 
 async function changeStatus(id: string, status: ProjectStatus): Promise<ActionResult> {
   try {
-    await requireProjectOwner(id);
-    await setProjectStatus(id, status);
+    const actor = await requireActionUser();
+    await setProjectStatusForActor(actor.id, id, status);
     revalidatePath("/projects");
     return { success: true, data: undefined };
   } catch (error) {
@@ -113,8 +114,8 @@ export async function restoreProjectAction(id: string) {
 
 export async function deleteProjectAction(id: string): Promise<ActionResult> {
   try {
-    await requireProjectOwner(id);
-    await deleteEmptyProject(id);
+    const actor = await requireActionUser();
+    await deleteProjectForActor(actor.id, id);
     revalidatePath("/projects");
     return { success: true, data: undefined };
   } catch (error) {

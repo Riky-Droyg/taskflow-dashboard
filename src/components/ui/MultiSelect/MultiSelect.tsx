@@ -16,6 +16,7 @@ export default function MultiSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   useEffect(() => {
     if (!isOpen) return;
@@ -23,7 +24,10 @@ export default function MultiSelect({
       if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", outside);
     window.addEventListener("keydown", escape);
@@ -40,6 +44,7 @@ export default function MultiSelect({
   return (
     <div className={s.root} ref={rootRef}>
       <div
+        ref={triggerRef}
         className={s.trigger}
         role="combobox"
         tabIndex={0}

@@ -6,6 +6,7 @@ import TaskStatusBadge from "@/components/features/tasks/TaskStatusBadge/TaskSta
 import type { TaskPriority } from "@/types/taskflow";
 import type { ServerTask } from "@/types/server-task";
 import s from "./TaskDetailsModal.module.css";
+import { useDialogFocusTrap } from "@/components/ui/Dialog/useDialogFocusTrap";
 
 const priorityClass: Record<TaskPriority, string> = {
   Low: s.priorityLow,
@@ -26,6 +27,7 @@ export default function TaskDetailsModal({
   onClose,
   onEdit,
 }: TaskDetailsModalProps) {
+  const dialogRef = useDialogFocusTrap<HTMLElement>();
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -44,6 +46,7 @@ export default function TaskDetailsModal({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
+        ref={dialogRef}
         className={s.modal}
         role="dialog"
         aria-modal="true"

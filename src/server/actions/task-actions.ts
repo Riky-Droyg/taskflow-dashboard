@@ -4,20 +4,13 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "./action-result";
 import { AuthenticationRequiredError, requireActionUser } from "@/server/auth/session";
 import { ProjectAuthorizationError } from "@/server/permissions/project-permissions";
-import { requireProjectMembership } from "@/server/auth/project-authorization";
+import { TaskDomainError } from "@/server/tasks/task-domain";
 import {
-  assertCanCreateTask,
-  assertCanDeleteTask,
-  assertCanEditTask,
-  TaskDomainError,
-} from "@/server/tasks/task-domain";
-import {
-  createTask,
-  deleteTask,
-  getTaskForUser,
-  updateTask,
-  updateTaskStatus,
-} from "@/server/repositories/task-repository";
+  createTaskForActor,
+  deleteTaskForActor,
+  updateTaskForActor,
+  updateTaskStatusForActor,
+} from "@/server/tasks/task-service";
 import { taskInputSchema } from "@/server/validation/task";
 import type { ServerTaskDraft } from "@/types/server-task";
 import { internalActionError } from "./internal-action-error";
@@ -91,9 +84,7 @@ export async function createTaskAction(
   if (!parsed.success) return { success: false, error: parsed.error };
   try {
     const actor = await requireActionUser();
-    const { membership } = await requireProjectMembership(parsed.data.projectId);
-    assertCanCreateTask(membership.permission);
-    const task = await createTask(actor.id, {
+    const task = await createTaskForActor(actor.id, {
       ...parsed.data,
       dueAt: parsed.data.dueAt ?? null,
       startsAt: parsed.data.startsAt ?? null,
@@ -114,30 +105,12 @@ export async function updateTaskAction(
   if (!parsed.success) return { success: false, error: parsed.error };
   try {
     const actor = await requireActionUser();
-    const current = await getTaskForUser(taskId, actor.id);
-    if (!current) throw new TaskDomainError("NOT_FOUND", "Task was not found.");
-    const { membership } = await requireProjectMembership(current.projectId);
-    const assigned = current.assignees.some(({ userId }) => userId === actor.id);
-    assertCanEditTask(membership.permission, assigned);
-    if (
-      membership.permission === "EXECUTOR" &&
-      (parsed.data.projectId !== current.projectId ||
-        parsed.data.assigneeIds.some(
-          (id) => !current.assignees.some(({ userId }) => userId === id),
-        ) ||
-        current.assignees.some(({ userId }) => !parsed.data.assigneeIds.includes(userId)))
-    )
-      throw new TaskDomainError("FORBIDDEN", "Executors cannot change the project or assignees.");
-    await updateTask(
-      taskId,
-      {
-        ...parsed.data,
-        dueAt: parsed.data.dueAt ?? null,
-        startsAt: parsed.data.startsAt ?? null,
-        endsAt: parsed.data.endsAt ?? null,
-      },
-      membership.permission !== "EXECUTOR",
-    );
+    await updateTaskForActor(actor.id, taskId, {
+      ...parsed.data,
+      dueAt: parsed.data.dueAt ?? null,
+      startsAt: parsed.data.startsAt ?? null,
+      endsAt: parsed.data.endsAt ?? null,
+    });
     refresh();
     return { success: true, data: undefined };
   } catch (error) {
@@ -151,14 +124,7 @@ export async function updateTaskStatusAction(
 ): Promise<ActionResult> {
   try {
     const actor = await requireActionUser();
-    const current = await getTaskForUser(taskId, actor.id);
-    if (!current) throw new TaskDomainError("NOT_FOUND", "Task was not found.");
-    const { membership } = await requireProjectMembership(current.projectId);
-    assertCanEditTask(
-      membership.permission,
-      current.assignees.some(({ userId }) => userId === actor.id),
-    );
-    await updateTaskStatus(taskId, status[nextStatus]);
+    await updateTaskStatusForActor(actor.id, taskId, status[nextStatus]);
     refresh();
     return { success: true, data: undefined };
   } catch (error) {
@@ -169,11 +135,7 @@ export async function updateTaskStatusAction(
 export async function deleteTaskAction(taskId: string): Promise<ActionResult> {
   try {
     const actor = await requireActionUser();
-    const current = await getTaskForUser(taskId, actor.id);
-    if (!current) throw new TaskDomainError("NOT_FOUND", "Task was not found.");
-    const { membership } = await requireProjectMembership(current.projectId);
-    assertCanDeleteTask(membership.permission);
-    await deleteTask(taskId);
+    await deleteTaskForActor(actor.id, taskId);
     refresh();
     return { success: true, data: undefined };
   } catch (error) {

@@ -7,6 +7,7 @@ import CustomSelect from "@/components/ui/CustomSelect/CustomSelect";
 import MultiSelect from "@/components/ui/MultiSelect/MultiSelect";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
 import s from "./TaskFormModal.module.css";
+import { useDialogFocusTrap } from "@/components/ui/Dialog/useDialogFocusTrap";
 
 export const emptyTaskDraft: ServerTaskDraft = {
   projectId: "",
@@ -63,6 +64,7 @@ export default function TaskFormModal({
   );
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const dialogRef = useDialogFocusTrap<HTMLElement>();
   const projectOptions = projects.map((project) => ({
     value: String(project.id),
     label: project.name,
@@ -134,6 +136,7 @@ export default function TaskFormModal({
       }}
     >
       <section
+        ref={dialogRef}
         className={s.modal}
         role="dialog"
         aria-modal="true"

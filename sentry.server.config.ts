@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { scrubSentryEvent } from "@/lib/observability/sentry-privacy";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
@@ -7,4 +8,5 @@ Sentry.init({
   release: process.env.APP_VERSION,
   tracesSampleRate: process.env.APP_ENV === "production" ? 0.1 : 1,
   sendDefaultPii: false,
+  beforeSend: scrubSentryEvent,
 });

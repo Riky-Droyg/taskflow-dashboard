@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { ServerProject } from "@/types/server-project";
 import s from "./ProjectDetailsModal.module.css";
+import { useDialogFocusTrap } from "@/components/ui/Dialog/useDialogFocusTrap";
 
 export default function ProjectDetailsModal({
   project,
@@ -19,6 +20,7 @@ export default function ProjectDetailsModal({
   onViewTeam: () => void;
   canEdit?: boolean;
 }) {
+  const dialogRef = useDialogFocusTrap<HTMLElement>();
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -37,6 +39,7 @@ export default function ProjectDetailsModal({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
+        ref={dialogRef}
         className={s.modal}
         role="dialog"
         aria-modal="true"

@@ -31,6 +31,7 @@ export default function CustomSelect({
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const selected = options.find((option) => option.value === value) ?? options[0];
 
@@ -40,7 +41,10 @@ export default function CustomSelect({
       if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", closeOutside);
     window.addEventListener("keydown", closeOnEscape);
@@ -58,6 +62,7 @@ export default function CustomSelect({
       onClick={(event) => event.stopPropagation()}
     >
       <button
+        ref={triggerRef}
         className={s.trigger}
         type="button"
         aria-label={ariaLabel}
@@ -83,6 +88,7 @@ export default function CustomSelect({
               onClick={() => {
                 onChange(option.value);
                 setIsOpen(false);
+                triggerRef.current?.focus();
               }}
             >
               <span>{option.label}</span>

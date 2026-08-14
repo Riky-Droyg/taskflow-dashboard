@@ -114,4 +114,59 @@ describe("project invitation lifecycle", () => {
       }),
     ).resolves.toMatchObject({ permission: ProjectPermission.EXECUTOR });
   });
+
+  it("rejects expired invitations without creating membership", async () => {
+    const expiredUser = await prisma.user.create({
+      data: {
+        id: `expired_target_${suffix}`,
+        name: "Expired Target",
+        email: `expired-${suffix}@example.test`,
+      },
+    });
+    const created = await createProjectInvitation(users.owner.id, projectId, {
+      email: expiredUser.email,
+      role: "Contributor",
+      permission: ProjectPermission.EXECUTOR,
+    });
+    await prisma.projectInvitation.update({
+      where: { tokenHash: hashInvitationToken(created.token) },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+    await expect(acceptProjectInvitation(expiredUser, created.token)).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    await expect(
+      prisma.projectMembership.findUnique({
+        where: { projectId_userId: { projectId, userId: expiredUser.id } },
+      }),
+    ).resolves.toBeNull();
+    await prisma.user.delete({ where: { id: expiredUser.id } });
+  });
+
+  it("allows only one concurrent acceptance of the same token", async () => {
+    const concurrentUser = await prisma.user.create({
+      data: {
+        id: `concurrent_target_${suffix}`,
+        name: "Concurrent Target",
+        email: `concurrent-${suffix}@example.test`,
+      },
+    });
+    const created = await createProjectInvitation(users.owner.id, projectId, {
+      email: concurrentUser.email,
+      role: "Contributor",
+      permission: ProjectPermission.EXECUTOR,
+    });
+    const results = await Promise.allSettled([
+      acceptProjectInvitation(concurrentUser, created.token),
+      acceptProjectInvitation(concurrentUser, created.token),
+    ]);
+    expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+    expect(results.filter(({ status }) => status === "rejected")).toHaveLength(1);
+    expect(
+      await prisma.projectMembership.count({
+        where: { projectId, userId: concurrentUser.id },
+      }),
+    ).toBe(1);
+    await prisma.user.delete({ where: { id: concurrentUser.id } });
+  });
 });

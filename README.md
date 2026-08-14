@@ -132,7 +132,9 @@ Local data uses `taskflow.state.v4`. The migration reads legacy v2/v3 and indivi
 
 ## Current limitations
 
-- Invitation email delivery needs a production mail provider; development returns an acceptance URL in the UI.
+- Authentication rate limiting is in-process and therefore suitable only for one application instance. The configuration is isolated in `src/server/auth/rate-limit.ts`; use a shared limiter before horizontal scaling.
+- Task, project and member screens currently return bounded workspace datasets without cursor-based UI pagination. Add cursor pagination before supporting very large workspaces.
+- Concurrent invitation acceptance and ownership transfer are transactional. General task/project editing is last-write-wins and needs a version/`updatedAt` precondition if collaborative simultaneous editing becomes a product requirement.
 - Duration status is derived. A future idempotent scheduled worker may persist completed status when external automation requires it.
 - Calendar items are task projections, not a separate event service.
 - Billing tables are prepared, but checkout, webhooks and payment SDKs are intentionally not connected.

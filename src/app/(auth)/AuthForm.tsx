@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 import { signInSchema, signUpSchema } from "@/server/validation/auth";
+import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import s from "./auth.module.css";
 
 export default function AuthForm({
@@ -19,8 +20,7 @@ export default function AuthForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
-  const destination =
-    nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/projects";
+  const destination = safeRedirectPath(nextPath);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

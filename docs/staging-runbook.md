@@ -14,6 +14,8 @@
 
 Optional: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN`. The official Sentry SDK is installed but remains disabled when no DSN is configured. `SENTRY_AUTH_TOKEN` enables source-map upload during the staging build.
 
+Authentication throttling uses Better Auth's in-process memory store. This is correct for local development and a single staging instance. Before scaling beyond one application instance, replace it at the `authRateLimit` boundary with a shared database or Redis-compatible limiter; otherwise limits apply independently per instance.
+
 ## Deployment
 
 1. Take a provider snapshot or confirm the latest automated backup.
@@ -21,6 +23,8 @@ Optional: `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN`. The of
 3. Run `npm run db:deploy` exactly once as a release command.
 4. Check `/api/health`; it must report `status: ok` and `database: reachable`.
 5. Run the smoke checklist below.
+
+The runtime `DATABASE_URL` should use the provider's pooled endpoint when available. `DIRECT_URL` must remain a direct connection and is used only by the release migration command. Set an instance connection limit appropriate for the database plan.
 
 Do not run `db:migrate` on staging: it is a development command. Do not run `prisma migrate reset`, `db push`, or the seed command against persistent staging data.
 
@@ -42,6 +46,13 @@ Do not run `db:migrate` on staging: it is a development command. Do not run `pri
 3. If a migration caused data corruption, restore the provider snapshot into a new database, verify it, then switch `DATABASE_URL`/`DIRECT_URL` during a maintenance window.
 4. Re-run `/api/health` and the smoke checklist.
 
+## Backup and restore drill
+
+1. Record the provider snapshot identifier and application release before deployment.
+2. At least once per release cycle, restore the snapshot into a new, isolated database.
+3. Run migrations against that restored database, point a temporary staging instance at it and complete read-only smoke checks.
+4. Never overwrite the active database during a restore drill. Switch traffic only after integrity checks and explicit incident approval.
+
 ## Diagnostics
 
-Application logs are structured JSON. Use `x-request-id` from health responses to correlate checks. Passwords, auth tokens, cookies, secrets and email addresses are redacted by the application logger. A `503` health response means the process is alive but PostgreSQL is unavailable.
+Application logs are structured JSON and contain only allowlisted operational fields. Use `x-request-id` from health responses to correlate checks. Passwords, auth tokens, cookies, secrets, raw provider errors and email addresses are discarded. A `503` health response means the process is alive but PostgreSQL is unavailable. Search Sentry by release, environment and request ID; source maps require `SENTRY_AUTH_TOKEN` during the build.

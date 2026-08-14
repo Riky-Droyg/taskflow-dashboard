@@ -5,6 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/server/db/prisma";
 import { env } from "@/server/env";
 import { sendPasswordResetEmail, sendVerificationEmail } from "@/server/email/email-service";
+import { authRateLimit } from "@/server/auth/rate-limit";
 
 export const auth = betterAuth({
   appName: "TaskFlow",
@@ -52,13 +53,12 @@ export const auth = betterAuth({
       },
     },
   },
-  rateLimit: {
-    enabled: process.env.DISABLE_AUTH_RATE_LIMIT !== "true",
-    window: 60,
-    max: 20,
-  },
+  rateLimit: authRateLimit,
   advanced: {
-    useSecureCookies: process.env.NODE_ENV === "production",
+    useSecureCookies:
+      process.env.NODE_ENV === "production" ||
+      env.APP_ENV === "staging" ||
+      env.APP_ENV === "production",
   },
   plugins: [nextCookies()],
 });

@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import type { ServerProject, ServerProjectDraft } from "@/types/server-project";
 import s from "./ProjectFormModal.module.css";
 import { InlineError } from "@/components/ui/WorkspaceState/WorkspaceState";
+import { useDialogFocusTrap } from "@/components/ui/Dialog/useDialogFocusTrap";
 
 const tones: ServerProjectDraft["tone"][] = ["purple", "orange", "green", "blue", "rose", "cyan"];
 const emptyProject: ServerProjectDraft = {
@@ -46,6 +47,7 @@ export default function ProjectFormModal({
     };
   });
   const [error, setError] = useState("");
+  const dialogRef = useDialogFocusTrap<HTMLElement>();
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -82,6 +84,7 @@ export default function ProjectFormModal({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
+        ref={dialogRef}
         className={s.modal}
         role="dialog"
         aria-modal="true"

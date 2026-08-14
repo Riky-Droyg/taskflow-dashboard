@@ -32,7 +32,10 @@ test("password recovery keeps account existence private", async ({ page }) => {
   );
 });
 
-test("task can be created, edited and deleted", async ({ page }) => {
+test("task can be created, edited, have its status changed and be deleted", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "firefox", "CRUD is covered in Chromium and mobile.");
   test.setTimeout(60_000);
   await signIn(page);
   await page.goto("/tasks?project=All");
@@ -65,25 +68,34 @@ test("task can be created, edited and deleted", async ({ page }) => {
   await editDialog.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible();
 
-  const editedRow = page
+  let editedRow = page
     .getByRole("heading", { name: editedTitle })
     .locator("xpath=ancestor::article");
+  await editedRow.getByRole("button", { name: `Change status for ${editedTitle}` }).click();
+  await page.getByRole("option", { name: "In Progress" }).click();
+  editedRow = page.getByRole("heading", { name: editedTitle }).locator("xpath=ancestor::article");
+  await expect(
+    editedRow.getByRole("button", { name: `Change status for ${editedTitle}` }),
+  ).toHaveText("In Progress");
   await editedRow.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete task" }).click();
   await expect(page.getByRole("heading", { name: editedTitle })).toHaveCount(0);
 });
 
-test("project context links tasks, team and header menus", async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name !== "chromium",
-    "The mobile smoke test already covers responsive workspace access.",
-  );
+test("project context links tasks, team and header menus", async ({ page }) => {
   await signIn(page);
 
-  await page
+  const projectCard = page
     .getByRole("heading", { name: "TaskFlow Dashboard" })
-    .locator("xpath=ancestor::article")
-    .press("Enter");
+    .locator("xpath=ancestor::article");
+  await projectCard.focus();
+  await projectCard.click();
+  const projectDialog = page.getByRole("dialog", { name: "TaskFlow Dashboard" });
+  await expect(projectDialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(projectDialog).toHaveCount(0);
+  await expect(projectCard).toBeFocused();
+  await projectCard.click();
   await page.getByRole("button", { name: "View project tasks" }).click();
   await expect(page).toHaveURL(/\/tasks\?project=.+/);
   await expect(page.getByRole("button", { name: "Filter by project" })).toHaveText(
@@ -99,7 +111,7 @@ test("project context links tasks, team and header menus", async ({ page }, test
   await page
     .getByRole("heading", { name: "TaskFlow Dashboard" })
     .locator("xpath=ancestor::article")
-    .press("Enter");
+    .click();
   await page.getByRole("button", { name: "View project team" }).click();
   await expect(page).toHaveURL(/\/team\?project=.+/);
   await expect(page.getByRole("heading", { name: "TaskFlow Dashboard", level: 2 })).toBeVisible();
