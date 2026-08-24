@@ -4,9 +4,7 @@ TaskFlow is a SaaS-style task and project management application built with Next
 
 ## Screenshot / Preview
 
-> Screenshot coming soon. A current dashboard preview still needs to be added to the repository.
-
-<!-- TODO: Add an up-to-date TaskFlow dashboard screenshot here. -->
+![TaskFlow dashboard overview](public/screenshots/taskflow-dashboard.jpg)
 
 ## Live Demo
 
